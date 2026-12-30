@@ -11,10 +11,11 @@ import {
     ALPACA,
     BROKERS,
     COINBASE,
+    channelsOf,
     type MockBrokerInfo,
-    ROBINHOOD,
     TRADERSPOST,
     TRADESTATION,
+    TRADOVATE,
 } from './brokers.ts'
 import {
     barsBefore,
@@ -94,7 +95,7 @@ export async function startMock({
         ...Object.values(accounts),
         accountOf(ALPACA, 'paper', 3),
         accountOf(TRADESTATION, 'live', 4),
-        accountOf(ROBINHOOD, 'live', 5),
+        accountOf(TRADOVATE, 'paper', 5),
     ]
     const streams = new MockStreams(all)
     const api = new Api(all, streams, url)
@@ -318,7 +319,7 @@ class Api {
                 broker_slug: slug,
                 platform_broker_slug: slug,
                 name: nameOf(slug, mode),
-                channels: ['quotes', 'bars', 'orders', 'positions'],
+                channels: channelsOf(slug),
             })),
             limits: {
                 max_connections: 2,
@@ -654,6 +655,7 @@ function capabilitiesOf(brokerId: string, assetClass: string) {
     const info = infoOf(brokerId)
     const orderTypes = info.orderTypes[assetClass] ?? []
     const { modes, asset_classes: classes, ...broker } = brokerOf(info)
+    const charted = info.isWithoutMarketData ? [] : classes
 
     return {
         ...broker,
@@ -661,7 +663,7 @@ function capabilitiesOf(brokerId: string, assetClass: string) {
         asset_classes: classes,
         supports_shorting: true,
         supports_fractional: assetClass === 'crypto',
-        supports_quotes: true,
+        supports_quotes: !info.isWithoutMarketData,
         supports_trailing_stop: orderTypes.includes('trailing_stop'),
         bracket_orders_enabled: info.brackets.includes(assetClass),
         supported_order_types: orderTypes,
@@ -692,12 +694,12 @@ function capabilitiesOf(brokerId: string, assetClass: string) {
         netting_asset_classes: [],
         supported_quote_currencies: [],
         supported_order_statuses: ['new', 'held', 'filled', 'canceled'],
-        live_quote_asset_classes: classes,
+        live_quote_asset_classes: charted,
         live_quote_modes: modes,
         delayed_live_quote_modes: [],
         live_trade_update_modes: modes,
-        historical_bar_asset_classes: classes,
-        live_bar_asset_classes: classes,
+        historical_bar_asset_classes: charted,
+        live_bar_asset_classes: charted,
         modes_without_order_fees: [],
         default_mode: 'paper',
         requires_mode_choice: true,

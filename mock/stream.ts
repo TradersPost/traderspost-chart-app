@@ -4,6 +4,7 @@ import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { type WebSocket, WebSocketServer } from 'ws'
 import type { Change, MockBroker } from './broker.ts'
+import { channelsOf } from './brokers.ts'
 import { barNow, listingOf, quoteOf } from './market.ts'
 
 const PROTOCOL = 'traderspost.v1'
@@ -145,7 +146,7 @@ export class MockStreams {
                 mode,
                 broker_slug: slug,
                 platform_broker_slug: slug,
-                channels: ['bars', 'quotes', 'orders', 'positions'],
+                channels: channelsOf(slug),
             })),
             sources: [{ source: 'traderspost', channels: ['bars'] }],
         })

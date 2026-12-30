@@ -59,6 +59,8 @@ export const LISTINGS: Listing[] = [
     pair('USD/JPY', 'US Dollar / Japanese Yen', 152),
     future('ES', 'E-mini S&P 500', 7_400, ['0.25', '50']),
     future('NQ', 'E-mini Nasdaq 100', 27_000, ['0.25', '20']),
+    future('MES', 'Micro E-mini S&P 500', 7_400, ['0.25', '5']),
+    future('MNQ', 'Micro E-mini Nasdaq 100', 27_000, ['0.25', '2']),
     future('CL', 'Crude Oil', 71, ['0.01', '1000']),
     future('GC', 'Gold', 4_200, ['0.1', '100']),
 ]

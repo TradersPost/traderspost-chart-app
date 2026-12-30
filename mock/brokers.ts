@@ -10,6 +10,7 @@ export interface MockBrokerInfo {
     /** The asset classes whose orders can have a take profit and a stop loss. */
     brackets: string[]
     durations: string[]
+    isWithoutMarketData?: boolean
 }
 
 const NO_TRAILING = ['market', 'limit', 'stop', 'stop_limit']
@@ -67,13 +68,24 @@ export const TRADESTATION: MockBrokerInfo = {
     durations: ['day', 'gtc'],
 }
 
-export const ROBINHOOD: MockBrokerInfo = {
+/** It shares no market data, so its chart is of TradersPost's. The mock has futures there, of which TradersPost has no candles yet. */
+export const TRADOVATE: MockBrokerInfo = {
     id: idOf(14),
-    slug: 'robinhood',
-    name: 'Robinhood',
-    orderTypes: { us_equity: ALL_TYPES },
-    brackets: [],
-    durations: ['day', 'gtc'],
+    slug: 'tradovate',
+    name: 'Tradovate',
+    orderTypes: { futures: ALL_TYPES },
+    brackets: ['futures'],
+    durations: ['day', 'gtc', 'ioc', 'fok'],
+    isWithoutMarketData: true,
 }
 
-export const BROKERS = [TRADERSPOST, COINBASE, ALPACA, TRADESTATION, ROBINHOOD]
+export const BROKERS = [TRADERSPOST, COINBASE, ALPACA, TRADESTATION, TRADOVATE]
+
+/** What the account of a broker streams. */
+export const channelsOf = (slug: string): string[] => [
+    ...(BROKERS.find(one => one.slug === slug)?.isWithoutMarketData
+        ? []
+        : ['bars', 'quotes']),
+    'orders',
+    'positions',
+]

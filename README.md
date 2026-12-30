@@ -223,8 +223,10 @@ the broker, the app says to check first.
 **Balances** are in no stream. They are read once, move with the prices of the open positions, and are read again after an order or position
 changed.
 
-**Market data** is that of the account's broker. When it has none or does not answer, the chart shows that of TradersPost, and always says whose
-it is. Only when a broker has history but no live candles, the newest are read every 5 seconds.
+**Market data** is that of the account's broker. When it has none or does not answer, the chart shows that of TradersPost, and always says
+whose it is. TradersPost has candles of stocks, crypto and forex, and none of futures yet: a chart of a future needs an account at a broker
+that shares them, as TradeStation does. The demo with invented accounts has them all. Only when a broker has history but no live candles,
+the newest are read every 5 seconds.
 
 ## Good to know
 

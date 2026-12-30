@@ -365,7 +365,10 @@ export class MockBroker {
             : held > 0 === now > 0
               ? average
               : price
-        this.#cash = exact(this.#cash - traded * price * worth)
+        // A future is held on margin: only what it made or lost changes the cash.
+        const booked =
+            order.asset_class === 'futures' ? now * entry - held * average : 0
+        this.#cash = exact(this.#cash + (booked - traded * price) * worth)
         const position: MockPosition = {
             symbol,
             asset_class: order.asset_class,
@@ -381,9 +384,13 @@ export class MockBroker {
         this.#onChange({ type: 'position', position, closed: now === 0 })
     }
 
-    /** What the open positions were bought for. */
+    /** What the open positions were paid with. */
     #cost(): number {
-        return [...this.#positions.values()].reduce(
+        const paid = [...this.#positions.values()].filter(
+            ({ asset_class: assetClass }) => assetClass !== 'futures',
+        )
+
+        return paid.reduce(
             (sum, { symbol, side, quantity, average_entry_price: price }) =>
                 sum +
                 Number(quantity) *
