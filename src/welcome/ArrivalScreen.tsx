@@ -57,7 +57,6 @@ function Playing({ arrival }: { arrival: Arrival }) {
                     {shown.map(({ slug, name, isConnected }, index) => (
                         <Broker
                             key={slug}
-                            slug={slug}
                             name={name}
                             isConnected={isConnected}
                             isLeaving={phase !== 'waiting'}
@@ -87,14 +86,12 @@ function PriceLine({ arrival }: { arrival: Arrival }) {
 }
 
 function Broker({
-    slug,
     name,
     isConnected,
     isLeaving,
     index,
     count,
 }: {
-    slug: string
     name: string
     isConnected: boolean
     isLeaving: boolean
@@ -117,7 +114,7 @@ function Broker({
             style={{ '--place': place, '--index': index } as CSSProperties}
             data-connected={isConnected || undefined}
         >
-            <BrokerLogo slug={slug} name={name} className={styles.logo ?? ''} />
+            <BrokerLogo name={name} className={styles.logo ?? ''} />
             <span className={styles.name}>{name}</span>
             <span className={styles.state}>
                 {isConnected ? 'Connected' : 'Connecting'}

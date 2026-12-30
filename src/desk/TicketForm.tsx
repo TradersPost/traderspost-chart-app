@@ -92,7 +92,7 @@ export function TicketForm({
             )}
             <Held ticket={ticket} book={book} />
             <p className={styles.why} role="status">
-                {why}
+                {isLoading ? <span className="hint">{why}</span> : why}
             </p>
             {can !== null && !isLoading && !account.canTrade && (
                 <button type="button" className="link" onClick={onAllow}>

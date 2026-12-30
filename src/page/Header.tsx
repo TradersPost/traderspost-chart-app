@@ -15,6 +15,7 @@ import { signOut } from '../traderspost/signed-in.ts'
 import { CONNECT_PAGE } from '../ui/brokers.ts'
 import { Check } from '../ui/Field.tsx'
 import { InfoButton } from '../ui/InfoButton.tsx'
+import { Pending } from '../ui/Pending.tsx'
 import { useStore } from '../ui/use-store.ts'
 import type { Workspace } from '../workspace.ts'
 import { AccountMenu } from './AccountMenu.tsx'
@@ -67,11 +68,22 @@ export function Header({
                     onClick={() => desk.showSymbol()}
                 />
                 <Price workspace={workspace} />
-                <div className={styles.name}>
-                    {[ticker.about, CLASS_NAMES[ticker.assetClass]]
-                        .filter(Boolean)
-                        .join(' · ')}
-                </div>
+                {ticket.isOpen || ticket.isCharted ? (
+                    <div className={styles.name}>
+                        {[ticker.about, CLASS_NAMES[ticker.assetClass]]
+                            .filter(Boolean)
+                            .join(' · ')}
+                    </div>
+                ) : (
+                    // The chart is that of the stock: only the hidden form says what would be traded.
+                    <button
+                        type="button"
+                        className={`link ${styles.picked}`}
+                        onClick={() => ticket.toggle(true)}
+                    >
+                        Option: {ticket.instrument.about}
+                    </button>
+                )}
                 <div className={styles.whose}>
                     {hasAccount ? (
                         <AccountMenu
@@ -175,7 +187,17 @@ export function Header({
 /** The price of the symbol and its change since the close before. */
 function Price({ workspace: { quote } }: { workspace: Workspace }) {
     useStore(quote)
-    const { text } = quote
+    const { text, isLoading } = quote
+    if (text === null && isLoading) {
+        return (
+            <div className={styles.quote} aria-busy>
+                <span className={styles.price}>
+                    <Pending width="6ch" />
+                </span>
+                <Pending width="13ch" />
+            </div>
+        )
+    }
 
     return (
         text !== null && (

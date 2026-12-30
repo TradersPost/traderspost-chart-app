@@ -1,21 +1,20 @@
-import type { ReactNode } from 'react'
 import { useEffect } from 'react'
-import { tradesWithStocks } from '../chart/market-hours.ts'
 import { changeText } from '../chart/quote.ts'
 import { amountText, priceText } from '../format.ts'
 import { rangeOf, type SymbolDetails } from '../symbols/details.ts'
 import { CLASS_NAMES, optionOf } from '../symbols/search.ts'
-import type { Instrument } from '../traderspost/accounts.ts'
+import { type Instrument, OWN_CLASSES } from '../traderspost/accounts.ts'
 import { keyOfPosition } from '../traderspost/orders.ts'
 import { CloseButton } from '../ui/CloseButton.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
+import { Pending } from '../ui/Pending.tsx'
 import { useStore } from '../ui/use-store.ts'
 import type { Detail } from './confirmation.ts'
 import type { Desk } from './desk.ts'
 import { Details, Figures } from './Facts.tsx'
 import { Badge, Profit, Status } from './parts.tsx'
 import styles from './SymbolDialog.module.css'
-import { aboutText, dayText, priceOrNone, sizeOf } from './text.ts'
+import { aboutText, dayText, sizeOf } from './text.ts'
 
 /** Ticks come faster than anyone reads. */
 const DRAW_MS = 50
@@ -40,8 +39,7 @@ export function SymbolDialog({
     useStore(details, DRAW_MS)
     useEffect(() => details.open(), [details])
     const { symbol, assetClass, ticker, quote, price, change, days } = details
-    const { isLoading, isCharted, account } = details
-    const about = aboutOf(details)
+    const { isLoading, isCharted, account, hasDays } = details
     const close = () => desk.closeDetails()
     const chart = () => {
         close()
@@ -49,108 +47,118 @@ export function SymbolDialog({
     }
     const today = days.at(-1)
     const now = details.market
+    /** What is not known is on its way, or there is none. */
+    const orNone = (value: string | null | undefined) =>
+        value ?? (isLoading ? null : '–')
+    const { bid = null, ask = null } = quote
+    const spread =
+        bid === null || ask === null
+            ? null
+            : Number((Number(ask) - Number(bid)).toFixed(8))
+    const textOf = (amount: string | number | null) =>
+        orNone(amount === null ? null : priceText(amount))
+    const canOpenForm = isCharted && account.canTrade && !desk.ticket.isOpen
 
     return (
         <Dialog
             id="symbol-details"
             aria-labelledby="symbol-title"
+            aria-busy={isLoading}
             isLight
             onClose={close}
         >
             <header className={styles.title}>
                 <h2 id="symbol-title">{symbol}</h2>
-                <CloseButton label="Close the symbol" onClick={close} />
-            </header>
-            <p className={styles.about}>{about}</p>
-            <p className={styles.price}>
-                <strong>{priceOrNone(price)}</strong>
-                {price !== null &&
-                    change !== null &&
-                    change.before !== null && (
-                        <span data-way={change.way}>
-                            {changeText({ ...change, price })}
-                        </span>
-                    )}
                 <span className={styles.market} data-now={now}>
                     {quote.status === 'delayed'
                         ? 'Delayed prices'
                         : MARKET_NAMES[now]}
                 </span>
+                <CloseButton label="Close the symbol" onClick={close} />
+            </header>
+            <p className={styles.about}>
+                <About details={details} />
             </p>
-            {quote.bid != null && quote.ask != null && (
-                <Figures
-                    figures={[
-                        { name: 'Bid', value: priceText(quote.bid) },
-                        { name: 'Ask', value: priceText(quote.ask) },
-                        {
-                            name: 'Spread',
-                            value: priceText(
-                                Number(
-                                    (
-                                        Number(quote.ask) - Number(quote.bid)
-                                    ).toFixed(8),
-                                ),
-                            ),
-                        },
-                    ]}
-                />
-            )}
-            {today !== undefined && (
+            <p className={styles.price}>
+                <strong>{textOf(price) ?? <Pending width="6ch" />}</strong>
+                {price !== null && change !== null && change.before !== null ? (
+                    <span data-way={change.way}>
+                        {changeText({ ...change, price })}
+                    </span>
+                ) : (
+                    isLoading && hasDays && <Pending width="13ch" />
+                )}
+            </p>
+            <Figures
+                figures={[
+                    { name: 'Bid', value: textOf(bid) },
+                    { name: 'Ask', value: textOf(ask) },
+                    { name: 'Spread', value: textOf(spread) },
+                ]}
+            />
+            {hasDays && (
                 <>
                     <Range
                         name="Day"
                         range={rangeOf(
-                            [today],
-                            !change?.isNextDay ? price : null,
+                            today === undefined ? [] : [today],
+                            change?.isNextDay ? null : price,
                         )}
                         price={price}
+                        orNone={orNone}
                     />
-                    {days.length > 1 && (
-                        <Range
-                            name="Year"
-                            range={rangeOf(days, price)}
-                            price={price}
-                        />
-                    )}
+                    <Range
+                        name="Year"
+                        range={days.length > 1 ? rangeOf(days, price) : null}
+                        price={price}
+                        orNone={orNone}
+                    />
                 </>
             )}
-            {isLoading && <p className={styles.about}>Loading its last year</p>}
-            <Details details={factsOf(details)} />
+            <Details
+                details={factsOf(details).map(({ name, value }) => ({
+                    name,
+                    value: orNone(value),
+                }))}
+            />
             <Held details={details} desk={desk} />
-            <div className="actions">
-                {!isCharted && (
-                    <button type="button" className="main" onClick={chart}>
-                        Show the chart
-                    </button>
-                )}
-                {isCharted && account.canTrade && !desk.ticket.isOpen && (
+            {(!isCharted || canOpenForm) && (
+                <div className="actions">
                     <button
                         type="button"
                         className="main"
                         onClick={() => {
-                            close()
-                            desk.ticket.toggle(true)
+                            if (isCharted) {
+                                close()
+                                desk.ticket.toggle(true)
+                            } else {
+                                chart()
+                            }
                         }}
                     >
-                        Trade {symbol}
+                        {isCharted ? `Trade ${symbol}` : 'Show the chart'}
                     </button>
-                )}
-            </div>
+                </div>
+            )}
         </Dialog>
     )
 }
 
 /** What it is, in one line. */
-function aboutOf({ symbol, assetClass, ticker }: SymbolDetails): ReactNode {
+function About({ details }: { details: SymbolDetails }) {
+    const { symbol, assetClass, ticker, about, isLoading } = details
     const option = optionOf(symbol)
     const name =
         option === null
-            ? ticker?.description
+            ? ticker?.description || about
             : `${option.root} ${amountText(option.strike)} ${option.kind}`
+    const known = [name, CLASS_NAMES[assetClass], ticker?.exchange]
 
-    return [name, CLASS_NAMES[assetClass], ticker?.exchange]
-        .filter(Boolean)
-        .join(' · ')
+    return name || !isLoading ? (
+        known.filter(Boolean).join(' · ')
+    ) : (
+        <Pending width="26ch" />
+    )
 }
 
 /** Where the price is between the lowest and the highest. */
@@ -158,26 +166,32 @@ function Range({
     name,
     range,
     price,
+    orNone,
 }: {
     name: string
     range: ReturnType<typeof rangeOf>
     price: number | null
+    orNone: (value: string | null) => string | null
 }) {
-    if (range === null) {
-        return null
-    }
-    const { low, high } = range
+    const { low, high } = range ?? { low: null, high: null }
     const part =
-        price === null || high === low ? null : (price - low) / (high - low)
+        price === null || low === null || high === low
+            ? null
+            : (price - low) / (high - low)
+    const end = (label: string, amount: number | null) => (
+        <span>
+            <span className="hint">{label} </span>
+            {orNone(amount === null ? null : priceText(amount)) ?? (
+                <Pending width="7ch" />
+            )}
+        </span>
+    )
 
     return (
         <div className={styles.range}>
             <span className={styles.about}>{name}</span>
-            <span>
-                <span className="hint">Low </span>
-                {priceText(low)}
-            </span>
-            <span className={styles.bar}>
+            {end('Low', low)}
+            <span className={styles.bar} data-none={part === null || undefined}>
                 {part !== null && (
                     <i
                         style={{
@@ -186,49 +200,51 @@ function Range({
                     />
                 )}
             </span>
-            <span>
-                <span className="hint">High </span>
-                {priceText(high)}
-            </span>
+            {end('High', high)}
         </div>
     )
 }
 
-/** What is known of it. What is not is left out. */
+/** What there is to know of its kind, each null while it is not known: which ones there are does not wait for them. */
 export function factsOf(details: SymbolDetails): Detail[] {
-    const { symbol, assetClass, ticker, quote, days, change, source } = details
+    const { assetClass, ticker, quote, days, change, source, hasDays } = details
     const today = days.at(-1)
     const step = quote.minMove ?? ticker?.minMove ?? null
-    const worth = Number(quote.pointValue ?? ticker?.pointValue ?? 1)
+    const worth = quote.pointValue ?? ticker?.pointValue ?? null
     const { expires } = details
-    const next = ticker?.nextContract?.name
-    const facts: [name: string, value: string | null | undefined][] = [
-        ['Open', today && !change?.isNextDay ? priceText(today.open) : null],
+    // Others are priced by the piece, and do not expire.
+    const isContract =
+        !OWN_CLASSES.includes(assetClass) && assetClass !== 'index'
+    const ofDays: [name: string, value: string | null][] = [
+        [
+            'Open',
+            today === undefined || change?.isNextDay
+                ? null
+                : priceText(today.open),
+        ],
         [
             'Close before',
             change?.before == null ? null : priceText(change.before),
         ],
         ['Volume', today?.volume ? volumeText(today.volume) : null],
-        [
-            tradesWithStocks(assetClass) || assetClass === 'futures'
-                ? 'Expires'
-                : '',
-            expires && dayText(expires),
-        ],
-        ['Next contract', next !== symbol ? next : null],
+    ]
+    const ofContracts: typeof ofDays = [
+        ['Expires', expires && dayText(expires)],
         ['Smallest move', step && amountText(step)],
-        // Only where it is not simply the price.
-        ['A move of 1 is worth', worth === 1 ? null : amountText(worth)],
+        ['A move of 1 is worth', worth && amountText(worth)],
         [
             'The smallest move is worth',
-            worth === 1 || step === null
+            worth === null || step === null
                 ? null
-                : priceText(Number((worth * Number(step)).toFixed(8))),
+                : priceText(Number((Number(worth) * Number(step)).toFixed(8))),
         ],
-        ['Daily prices from', source],
     ]
 
-    return facts.flatMap(([name, value]) => (value ? [{ name, value }] : []))
+    return [
+        ...(hasDays ? ofDays : []),
+        ...(isContract ? ofContracts : []),
+        ...(hasDays ? [['Daily prices from', source || null] as const] : []),
+    ].map(([name, value]) => ({ name, value }))
 }
 
 const volumeText = (volume: number): string =>

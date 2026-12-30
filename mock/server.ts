@@ -342,6 +342,14 @@ class Api {
             case 'broker-account':
                 return account.broker.account()
             case 'quote':
+                if (infoOf(account.slug).isWithoutMarketData) {
+                    throw new Problem(
+                        422,
+                        'broker_does_not_support_quotes',
+                        'This broker does not support quotes.',
+                    )
+                }
+
                 return quoteOf(query.get('symbol') ?? '') ?? unknownSymbol()
             case 'quotes': {
                 const symbols = (query.get('symbols') ?? '').split(',')

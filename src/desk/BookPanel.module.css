@@ -66,6 +66,15 @@
     min-height: 0;
     overflow: auto;
 }
+.waiting p {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 36px;
+    margin: 0;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--line);
+}
 .none {
     display: grid;
     gap: 4px;

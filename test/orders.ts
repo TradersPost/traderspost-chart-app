@@ -48,7 +48,6 @@ export const ACCOUNT: Account = {
     id: 'one',
     broker: 'Broker',
     brokerId: 'broker',
-    brokerSlug: 'alpaca',
     mode: 'paper',
     enabled: true,
     isLocked: false,

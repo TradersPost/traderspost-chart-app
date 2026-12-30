@@ -6,6 +6,7 @@ import type { Instrument } from '../traderspost/accounts.ts'
 import { AccountLine } from '../ui/AccountLine.tsx'
 import { CloseButton } from '../ui/CloseButton.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
+import { Pending } from '../ui/Pending.tsx'
 import { useStore } from '../ui/use-store.ts'
 import styles from './ChainDialog.module.css'
 import type { OptionChain, StrikeRow } from './chain.ts'
@@ -13,6 +14,9 @@ import { awayText, dayText, expirationText } from './text.ts'
 
 /** The quotes of all strikes come at once, and none is read before the next. */
 const DRAW_MS = 50
+
+/** As many as there is room for while they are read. */
+const SOME_DATES = [1, 2, 3, 4, 5, 6, 7]
 
 type Pick = (contract: Instrument, side: OrderSide, price: string) => void
 
@@ -32,7 +36,7 @@ export function ChainDialog({
     useStore(chain)
     useStore(quote, DRAW_MS)
     useEffect(() => chain.open(), [chain])
-    const { ticker, account, dates, rows, note, isBusy, hasMore } = chain
+    const { ticker, account, dates, rows, note, hasMore, isLoading } = chain
     const { price } = quote
 
     return (
@@ -49,6 +53,20 @@ export function ChainDialog({
                 <CloseButton label="Close the options" onClick={onClose} />
             </header>
             <AccountLine account={account} />
+            {dates.length === 0 && isLoading && (
+                <div className={styles.dates} aria-hidden="true">
+                    {SOME_DATES.map(key => (
+                        <div key={key} className={styles.date}>
+                            <b>
+                                <Pending />
+                            </b>
+                            <span>
+                                <Pending />
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            )}
             {dates.length > 0 && (
                 <div
                     className={styles.dates}
@@ -56,7 +74,7 @@ export function ChainDialog({
                     aria-label="Expiration"
                 >
                     {dates.map(({ expirationDate, daysToExpiration }) => (
-                        <label key={expirationDate}>
+                        <label key={expirationDate} className={styles.date}>
                             <input
                                 type="radio"
                                 name="expiration"
@@ -93,11 +111,15 @@ export function ChainDialog({
                     Choose an ask to buy or a bid to sell, and review the order
                     before it is sent. Shaded contracts are in the money.
                 </p>
-                {hasMore && !isBusy && (
-                    <button type="button" onClick={() => chain.showMore()}>
-                        More strikes
-                    </button>
-                )}
+                {/* Its room stays, for the words beside it not to move. */}
+                <button
+                    type="button"
+                    data-none={!(hasMore || isLoading) || undefined}
+                    disabled={isLoading}
+                    onClick={() => chain.showMore()}
+                >
+                    More strikes
+                </button>
             </footer>
         </Dialog>
     )

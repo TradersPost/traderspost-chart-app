@@ -6,12 +6,12 @@ const MODE_NAMES: Record<string, string> = { live: 'Live', paper: 'Paper' }
 
 /** The account something is done in, and whether that is with real money. */
 export const AccountLine = ({
-    account: { label, mode, broker, brokerSlug },
+    account: { label, mode, broker },
 }: {
     account: Account
 }) => (
     <div className={styles.line}>
-        <BrokerLogo slug={brokerSlug} name={broker} />
+        <BrokerLogo name={broker} />
         <span>{label}</span>
         <span className={styles.mode} data-mode={mode}>
             {MODE_NAMES[mode] ?? mode}

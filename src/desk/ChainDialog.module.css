@@ -19,7 +19,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
 }
-.dates label {
+.date {
     position: relative;
     flex: none;
     display: grid;
@@ -29,6 +29,8 @@
     border-radius: 8px;
     text-align: center;
     white-space: nowrap;
+}
+.dates label {
     cursor: pointer;
 }
 .dates input {
@@ -177,6 +179,9 @@
 }
 .chain footer button {
     flex: none;
+}
+.chain footer button[data-none] {
+    visibility: hidden;
 }
 @media (max-width: 640px) {
     .chain.chain {

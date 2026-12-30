@@ -184,6 +184,16 @@ test('orders an option from its chain', async ({ page }) => {
     const form = page.getByRole('form', { name: 'Order form' })
     await expect(form).toContainText(contract?.replace('Buy ', '') ?? '')
     await expect(form.getByRole('radio', { name: 'Buy' })).toBeChecked()
+
+    const picked = page.getByRole('button', { name: /^Option: AAPL .* call$/ })
+    await expect(picked).toBeHidden()
+    await form.getByRole('button', { name: 'Hide the order form' }).click()
+    await expect(picked).toHaveText(`Option: ${contract?.replace('Buy ', '')}`)
+    await picked.click()
+    await expect(form.getByRole('radio', { name: 'Buy' })).toBeChecked()
+    await form.getByRole('button', { name: 'Back to AAPL' }).click()
+    await form.getByRole('button', { name: 'Hide the order form' }).click()
+    await expect(picked).toBeHidden()
 })
 
 test('trades live only when that was allowed', async ({ page }) => {

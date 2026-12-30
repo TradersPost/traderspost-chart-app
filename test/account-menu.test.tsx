@@ -12,14 +12,13 @@ const accountWith = (label: string, parts: Partial<Account> = {}): Account => ({
     label,
     ...parts,
 })
-const PAPER = accountWith('Alpaca Paper')
+const PAPER = accountWith('Alpaca Paper', { broker: 'Alpaca' })
 const FIRM = accountWith('Some Firm', {
     broker: 'Some Firm',
-    brokerSlug: 'some-firm',
 })
 const LIVE = accountWith('Coinbase Live', {
     mode: 'live',
-    brokerSlug: 'coinbase',
+    broker: 'Coinbase',
 })
 const onChoose = vi.fn()
 
@@ -38,15 +37,14 @@ afterEach(cleanup)
 
 const menu = () => screen.getByRole('combobox', { name: 'Account' })
 
-test('shows the logo of each broker, or its first letter', async () => {
-    expect(menu().querySelector('img')?.src).toContain('alpaca.svg')
+test('shows the logo of each broker', async () => {
+    expect(menu().querySelector('img')?.src).toContain('/Alpaca.svg')
     await userEvent.click(menu())
 
     const [live, paper, firm] = screen.getAllByRole('option')
-    expect(live?.querySelector('img')?.src).toContain('coinbase.svg')
+    expect(live?.querySelector('img')?.src).toContain('/Coinbase.svg')
     expect(paper?.getAttribute('aria-selected')).toBe('true')
-    expect(firm?.querySelector('img')).toBeNull()
-    expect(firm?.textContent).toBe('SSome Firm')
+    expect(firm?.querySelector('img')?.src).toContain('/Some%20Firm.svg')
 })
 
 test('is chosen from with the pointer', async () => {

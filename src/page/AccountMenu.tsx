@@ -123,7 +123,7 @@ export function AccountMenu({
                 }}
                 onKeyDown={press}
             >
-                <BrokerLogo slug={chosen.brokerSlug} name={chosen.broker} />
+                <BrokerLogo name={chosen.broker} />
                 <span className={styles.name}>{chosen.label}</span>
             </button>
             {isOpen && (
@@ -162,10 +162,7 @@ export function AccountMenu({
                                                 }
                                                 onClick={() => choose(one)}
                                             >
-                                                <BrokerLogo
-                                                    slug={one.brokerSlug}
-                                                    name={one.broker}
-                                                />
+                                                <BrokerLogo name={one.broker} />
                                                 <span className={styles.name}>
                                                     {one.label}
                                                 </span>

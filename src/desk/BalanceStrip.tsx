@@ -1,4 +1,5 @@
 import type { Balance, Worth } from '../traderspost/balance.ts'
+import { Pending } from '../ui/Pending.tsx'
 import styles from './BalanceStrip.module.css'
 import { profitText, signedText, wayOf } from './text.ts'
 
@@ -10,12 +11,8 @@ export function BalanceStrip({ balance }: { balance: Balance }) {
         <div className={styles.strip}>
             {state === 'unreported' ? (
                 <p>This broker does not report balances</p>
-            ) : now === null ? (
-                <p>
-                    {state === 'failed'
-                        ? 'The balances could not be read'
-                        : 'Loading balances'}
-                </p>
+            ) : now === null && state === 'failed' ? (
+                <p>The balances could not be read</p>
             ) : (
                 <Figures worth={now} />
             )}
@@ -35,16 +32,44 @@ export function BalanceStrip({ balance }: { balance: Balance }) {
     )
 }
 
+const NAMES = [
+    'Account value',
+    'Open profit',
+    'Today',
+    'Buying power',
+    'Cash',
+] as const
+
 function Figures({
-    worth: { value, day, dayPercent, open, cash, buyingPower },
+    worth,
 }: {
-    worth: Worth
+    /** Null while it is read. */
+    worth: Worth | null
 }) {
+    if (worth === null) {
+        return (
+            <dl aria-busy>
+                {NAMES.map(name => (
+                    <div key={name}>
+                        <dt>{name}</dt>
+                        <dd>
+                            <Pending width="9ch" />
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+        )
+    }
+    const { value, day, dayPercent, open, cash, buyingPower } = worth
     const percent =
         dayPercent === null
             ? ''
             : ` (${dayPercent < 0 ? '−' : '+'}${Math.abs(dayPercent).toFixed(2)}%)`
-    const figures: [name: string, text: string, profit?: number | null][] = [
+    const figures: [
+        name: (typeof NAMES)[number],
+        text: string,
+        profit?: number | null,
+    ][] = [
         ['Account value', signedText(value)],
         ['Open profit', profitText(open), open],
         ['Today', `${profitText(day)}${percent}`, day],

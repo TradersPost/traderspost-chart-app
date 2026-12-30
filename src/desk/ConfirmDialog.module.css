@@ -10,16 +10,6 @@
 .confirm.confirm[data-tone="main"] {
     border-top-color: var(--accent);
 }
-.busy {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    justify-content: center;
-    min-height: 130px;
-    margin: 0;
-    color: var(--muted);
-}
-.busy::before,
 .send[aria-busy="true"]::before {
     content: "";
     width: 14px;
@@ -35,7 +25,6 @@
     }
 }
 @media (prefers-reduced-motion: reduce) {
-    .busy::before,
     .send[aria-busy="true"]::before {
         animation-duration: 4s;
     }

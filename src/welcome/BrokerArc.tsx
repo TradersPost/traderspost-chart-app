@@ -4,10 +4,10 @@ import { BROKERS, BROKERS_PAGE } from '../ui/brokers.ts'
 import styles from './BrokerArc.module.css'
 
 /** The most used ones, from the farthest to the nearest. */
-const SHOWN = Object.keys(BROKERS).slice(0, 8).reverse()
+const SHOWN = BROKERS.slice(0, 8).reverse()
 /** A phone has room for the nearest of them. */
 const ON_PHONE = 5
-const ALL = Object.keys(BROKERS).length
+const ALL = BROKERS.length
 
 /** Some brokers on a curve that comes out of the distance, over the market. */
 export function BrokerArc({ isDiving }: { isDiving: boolean }) {
@@ -38,19 +38,15 @@ export function BrokerArc({ isDiving }: { isDiving: boolean }) {
             data-diving={isDiving || undefined}
             aria-label="Some of the brokers it works with"
         >
-            {SHOWN.map((slug, index) => (
+            {SHOWN.map((name, index) => (
                 <li
-                    key={slug}
+                    key={name}
                     className={styles.place}
                     style={placeOf(index + 1)}
                     data-far={index < SHOWN.length - ON_PHONE || undefined}
                 >
-                    <BrokerLogo
-                        slug={slug}
-                        name={BROKERS[slug] ?? slug}
-                        className={styles.tile ?? ''}
-                    />
-                    <span className={styles.name}>{BROKERS[slug]}</span>
+                    <BrokerLogo name={name} className={styles.tile ?? ''} />
+                    <span className={styles.name}>{name}</span>
                 </li>
             ))}
             <li className={styles.place} style={placeOf(0)}>

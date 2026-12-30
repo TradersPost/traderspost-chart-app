@@ -16,6 +16,8 @@ import { Store } from '../traderspost/store.ts'
 const FEW = 12
 const MANY = 36
 
+const LOADING = 'Loading'
+
 /** The contracts at one strike. */
 export interface StrikeRow {
     /** Its price, with the root when there are contracts of several. */
@@ -76,7 +78,7 @@ export class OptionChain extends Store {
     date = ''
     rows: StrikeRow[] = []
     /** Said while there are no rows. */
-    note = 'Loading'
+    note = LOADING
     /** The rows of another date are on their way: nothing of these can be picked. */
     isBusy = false
     hasMore = false
@@ -90,6 +92,11 @@ export class OptionChain extends Store {
         this.#stream = stream
         this.account = account
         this.ticker = ticker
+    }
+
+    /** Whether the dates or the strikes are on their way. */
+    get isLoading(): boolean {
+        return this.isBusy || (this.rows.length === 0 && this.note === LOADING)
     }
 
     /** Reads the chain, and gives how to stop its prices. */
@@ -160,7 +167,7 @@ export class OptionChain extends Store {
         // What is there stays until the next is.
         this.isBusy = true
         this.hasMore = false
-        this.note = 'Loading'
+        this.note = LOADING
         this.changed()
         try {
             const [calls, puts] = await Promise.all([

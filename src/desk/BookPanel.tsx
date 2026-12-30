@@ -6,6 +6,7 @@ import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import { hasCode, needsReconnect } from '../traderspost/errors.ts'
 import { keyOfPosition, orderTime } from '../traderspost/orders.ts'
 import { InfoButton } from '../ui/InfoButton.tsx'
+import { Pending } from '../ui/Pending.tsx'
 import { useStore } from '../ui/use-store.ts'
 import { BalanceStrip } from './BalanceStrip.tsx'
 import styles from './BookPanel.module.css'
@@ -89,9 +90,13 @@ export function BookPanel({ desk, onChart }: ListProps) {
                         >
                             {name}
                             <span className="wide">{more}</span>
-                            {book.read === 'ready' && key !== 'past' && (
+                            {book.read !== 'failed' && key !== 'past' && (
                                 <span className={styles.count}>
-                                    {counts[key]}
+                                    {book.read === 'ready' ? (
+                                        counts[key]
+                                    ) : (
+                                        <Pending width="1ch" />
+                                    )}
                                 </span>
                             )}
                         </button>
@@ -161,13 +166,24 @@ const EMPTY: Record<Tab, [title: string, hint: string]> = {
 }
 
 function Nothing({ tab, book }: { tab: Tab; book: AccountBook }) {
+    if (book.read === 'failed') {
+        return (
+            <p className={styles.none}>{reasonOf(book.error, book.account)}</p>
+        )
+    }
     if (book.read !== 'ready') {
         return (
-            <p className={styles.none}>
-                {book.read === 'failed'
-                    ? reasonOf(book.error, book.account)
-                    : 'Loading'}
-            </p>
+            <div className={styles.waiting} aria-busy>
+                <span className="hint">Loading</span>
+                {['9ch', '7ch', '8ch'].map(width => (
+                    <p key={width}>
+                        <Pending width={width} />
+                        <Pending width="4ch" />
+                        <Pending width="7ch" />
+                        <Pending width="7ch" />
+                    </p>
+                ))}
+            </div>
         )
     }
     const [title, hint] = EMPTY[tab]
