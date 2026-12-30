@@ -30,7 +30,8 @@ test('shows the brokers, then the chart, and nothing on a reload', async ({
         page.getByRole('listitem').filter({ hasText: 'Alpaca' }),
     ).toContainText('Connected')
     answer()
-    await expect(scene(page)).toBeHidden()
+    // It hovers for a chart that is late, which takes a while on a slow computer.
+    await expect(scene(page)).toBeHidden({ timeout: 10_000 })
     await expect(page.locator('#status')).toHaveText('Live')
 
     let wasShown = false

@@ -15,7 +15,7 @@ It is made with the [TradersPost App Kit](https://github.com/TradersPost/traders
 | `@traderspost/chart`    | The chart, where its bars come from, and the trades that are drawn on it        |
 | `@traderspost/mock`     | The pretend API of `npm run demo` and the tests                                 |
 
-A change of one of these is made in that repository, not in `node_modules`. How something looks, and what is sent to a broker, is here.
+Until they are on npm, `package.json` links to the files of their GitHub release, which npm 12 only takes with the `.npmrc` here. A change of one of these is made in that repository, not in `node_modules`. How something looks, and what is sent to a broker, is here.
 
 ## Commands
 
