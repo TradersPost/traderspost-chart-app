@@ -1,0 +1,30 @@
+.info {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+}
+.info:hover {
+    color: var(--text);
+    background: var(--line);
+}
+.info svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+@media (max-width: 640px) {
+    .info {
+        width: 36px;
+        height: 34px;
+    }
+}

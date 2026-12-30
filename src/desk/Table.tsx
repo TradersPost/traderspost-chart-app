@@ -17,10 +17,13 @@ export const Table = <T,>({
     columns,
     rows,
     keyOfRow,
+    onOpen,
 }: {
     columns: Column<T>[]
     rows: T[]
     keyOfRow: (row: T) => string
+    /** A click anywhere in a row, but not on something in it. Its ⓘ does the same with a keyboard. */
+    onOpen: (row: T) => void
 }) => (
     // biome-ignore-start lint/a11y/noRedundantRoles: they are lost with `display`, as said above.
     <table role="table" className={styles.table}>
@@ -41,7 +44,19 @@ export const Table = <T,>({
         </thead>
         <tbody role="rowgroup">
             {rows.map(row => (
-                <tr key={keyOfRow(row)} role="row">
+                <tr
+                    key={keyOfRow(row)}
+                    role="row"
+                    onClick={({ target }) => {
+                        const isOnButton =
+                            target instanceof Element &&
+                            target.closest('button') !== null
+                        // Nor when words in it were selected.
+                        if (!isOnButton && !String(getSelection())) {
+                            onOpen(row)
+                        }
+                    }}
+                >
                     {columns.map(({ name, isNumber = false, cell }) => (
                         <td
                             key={name}

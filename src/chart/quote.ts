@@ -12,6 +12,49 @@ const priceText = (amount: number, price = amount): string =>
         maximumFractionDigits: price < 10 ? 5 : 2,
     })
 
+/** How far a price is from the close before its day. `at` is when it was traded, or undefined when it is itself the newest close. */
+export function changeOf(
+    price: number,
+    at: number | undefined,
+    days: ChartBar[],
+): {
+    before: number | null
+    change: number
+    percent: number
+    way: string
+    /** The newest day is over, and this price is of the next one. */
+    isNextDay: boolean
+} {
+    const today = days.at(-1)
+    // Before the market opens the newest day is the one before.
+    const isNextDay =
+        at !== undefined && today !== undefined && at - today.time >= DAY
+    const before = (isNextDay ? today : days.at(-2))?.close ?? null
+    const change = before === null ? 0 : price - before
+
+    return {
+        before,
+        change,
+        percent: before ? (change / before) * 100 : 0,
+        way: change > 0 ? 'up' : change < 0 ? 'down' : '',
+        isNextDay,
+    }
+}
+
+export function changeText({
+    price,
+    change,
+    percent,
+}: {
+    price: number
+    change: number
+    percent: number
+}): string {
+    const sign = change < 0 ? '−' : '+'
+
+    return `${sign}${priceText(Math.abs(change), price)} (${sign}${Math.abs(percent).toFixed(2)}%)`
+}
+
 /** What is known of the charted symbol: its price, the change since the close before, and how its prices go. */
 export class Quote extends Store {
     /** The newest day with trades, to know a holiday by. */
@@ -103,21 +146,19 @@ export class Quote extends Store {
             return null
         }
         const price = this.#last?.price ?? today.close
-        // Before the market opens the newest day is the one before.
-        const isNextDay =
-            this.#last !== null && this.#last.at - today.time >= DAY
-        const before = isNextDay ? today : this.#closes?.at(-2)
-        if (before === undefined) {
+        const { before, change, percent, way } = changeOf(
+            price,
+            this.#last?.at,
+            this.#closes ?? [],
+        )
+        if (before === null) {
             return { price: priceText(price), change: '', way: '' }
         }
-        const change = price - before.close
-        const sign = change < 0 ? '−' : '+'
-        const percent = Math.abs((change / before.close) * 100).toFixed(2)
 
         return {
             price: priceText(price),
-            change: `${sign}${priceText(Math.abs(change), price)} (${sign}${percent}%)`,
-            way: change > 0 ? 'up' : change < 0 ? 'down' : '',
+            change: changeText({ price, change, percent }),
+            way,
         }
     }
 }

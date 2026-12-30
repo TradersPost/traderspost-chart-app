@@ -211,3 +211,10 @@ export const dayText = (date: string): string =>
 
 export const awayText = (days: number): string =>
     days === 0 ? 'Today' : plural(days, 'day')
+
+/** A moment to the second, always with its day. */
+export const momentText = (at: Date): string =>
+    new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'medium',
+    }).format(at)

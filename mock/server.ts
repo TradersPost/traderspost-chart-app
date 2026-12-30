@@ -607,10 +607,21 @@ function tickersOf(query: URLSearchParams) {
                 : {
                       id: `00000000-0000-4000-9001-${String(i).padStart(12, '0')}`,
                       name: one.contract,
-                      expiration_date: null,
+                      expiration_date: lastDayOf(one.contract),
                   },
         next_contract: null,
     }))
+}
+
+/** The third Friday of the month of a quarterly contract, as ESH2027. */
+function lastDayOf(contract: string): string {
+    const [, code = 'H', year] = /([HMUZ])(\d{4})$/.exec(contract) ?? []
+    const month = 'HMUZ'.indexOf(code) * 3 + 2
+    const first = new Date(Date.UTC(Number(year), month, 1)).getUTCDay()
+
+    return new Date(Date.UTC(Number(year), month, 15 + ((12 - first) % 7)))
+        .toISOString()
+        .slice(0, 10)
 }
 
 const infoOf = (wanted: string): MockBrokerInfo => {

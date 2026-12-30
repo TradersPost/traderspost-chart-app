@@ -42,6 +42,27 @@ export const CLASS_NAMES: Partial<Record<TickerAssetClass, string>> = {
     index_options: 'Index option',
 }
 
+/** What the symbol of an option says, as AAPL 270115C340, or null for any other symbol. */
+export function optionOf(symbol: string): {
+    root: string
+    /** As 2027-01-15. */
+    expires: string
+    kind: 'call' | 'put'
+    strike: string
+} | null {
+    const [, root = '', date = '', side, strike = ''] =
+        /^([A-Z.]+) (\d{6})([CP])([\d.]+)$/.exec(symbol) ?? []
+
+    return root === ''
+        ? null
+        : {
+              root,
+              expires: `20${date.replace(/(..)(..)(..)/, '$1-$2-$3')}`,
+              kind: side === 'C' ? 'call' : 'put',
+              strike,
+          }
+}
+
 /** What cannot be charted is offered too, as it can be traded: the chart then says why it is empty. */
 const isOffered =
     ({ classes }: Account) =>
@@ -92,9 +113,9 @@ export async function search(
             ...INDEXES,
         ].filter(isOffered(account))
     }
-    const option = /^([A-Z.]+) (\d{6})([CP])([\d.]+)$/.exec(typed)
+    const option = optionOf(typed)
     if (option !== null) {
-        const [, root = '', date = '', side, strike] = option
+        const { root, expires, kind, strike } = option
 
         return [
             {
@@ -102,7 +123,7 @@ export async function search(
                 assetClass: INDEX_OPTION_ROOTS.test(root)
                     ? 'index_options'
                     : 'option',
-                about: `${root} ${strike} ${side === 'C' ? 'call' : 'put'}, 20${date.replace(/(..)(..)(..)/, '$1-$2-$3')}`,
+                about: `${root} ${strike} ${kind}, ${expires}`,
             },
         ]
     }

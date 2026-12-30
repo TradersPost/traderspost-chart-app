@@ -2,6 +2,8 @@
 import type { Order } from '@traderspost/sdk'
 import type { Market } from '../chart/market.ts'
 import type { Quote } from '../chart/quote.ts'
+import { SymbolDetails } from '../symbols/details.ts'
+import type { Instrument } from '../traderspost/accounts.ts'
 import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import {
     Capabilities,
@@ -31,6 +33,9 @@ export class Desk extends Store {
     editing: Order | null = null
     chain: OptionChain | null = null
     menu: Menu | null = null
+    /** Whose details are shown: an order or a symbol. */
+    order: Order | null = null
+    symbol: SymbolDetails | null = null
     #stream: LiveStream
     #market: Market
 
@@ -87,6 +92,32 @@ export class Desk extends Store {
 
     edit(order: Order | null): void {
         this.editing = order
+        this.order = null
+        this.changed()
+    }
+
+    showOrder(order: Order): void {
+        this.closeDetails()
+        this.order = order
+        this.changed()
+    }
+
+    /** Of the charted symbol, or of another one. */
+    showSymbol(
+        { symbol, assetClass }: Pick<Instrument, 'symbol' | 'assetClass'> = this
+            .#market.ticker,
+    ): void {
+        this.closeDetails()
+        this.symbol = new SymbolDetails(this.#stream, this.#market, {
+            symbol,
+            assetClass,
+        })
+        this.changed()
+    }
+
+    closeDetails(): void {
+        this.order = null
+        this.symbol = null
         this.changed()
     }
 

@@ -109,7 +109,14 @@ Give the most you want to risk and it works out the quantity. It shows what the 
 ![The option chain of a stock, with bids and asks of calls and puts beside each strike](docs/options.png)
 
 **The account** is below the chart: its value, open profit and buying power, live, and lists of positions, open orders and closed orders, with
-"Close all" and "Cancel all".
+"Close all" and "Cancel all". Click an order to see all of it: its fills, fees, history and the exits that belong to it.
+
+**The ⓘ beside a symbol** says what it is: its live bid and ask, where the price is in its day and its year, when a contract expires, what one step of
+its price is worth, and what you have in it.
+
+| A symbol | An order |
+| --- | --- |
+| <img src="docs/symbol.png" width="400" alt="The details of a future: its price, its day and its year, what a move is worth, and the position in it"> | <img src="docs/order.png" width="400" alt="The details of a filled order: its fill, its history, and the take profit and stop loss with it"> |
 
 **It works on a phone** too:
 
@@ -144,8 +151,8 @@ meet in one small hook, [`useStore`](src/ui/use-store.ts).
 | [`src/traderspost/`](src/traderspost)  | All use of the API: sign-in, client, streams, candles, orders, positions |
 | [`src/chart/`](src/chart)              | The chart, where its candles come from, and the price in the header      |
 | [`src/trades/`](src/trades)            | Positions, orders and fills drawn on the chart                           |
-| [`src/desk/`](src/desk)                | The lists, the order form, the option chain and the reviews              |
-| [`src/symbols/`](src/symbols)          | The symbol search                                                        |
+| [`src/desk/`](src/desk)                | The lists, their details, the order form, the option chain, the reviews  |
+| [`src/symbols/`](src/symbols)          | The symbol search and the details of a symbol                            |
 | [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart       |
 | [`src/page/`](src/page)                | The page and its header                                                  |
 | [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, broker logos, `useStore`     |
@@ -206,6 +213,7 @@ The app has the rest, which a real one needs:
 | Keep up after a lost connection         | `resync()`                                          | [`live.ts`](src/traderspost/live.ts), [`book.ts`](src/traderspost/book.ts) |
 | History, a page at a time               | `bars.list`                                         | [`bars.ts`](src/traderspost/bars.ts)                                       |
 | What each broker takes                  | `brokers.getCapabilities`                           | [`capabilities.ts`](src/traderspost/capabilities.ts)                       |
+| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | [`details.ts`](src/symbols/details.ts)                                     |
 | Option chains                           | `options.listExpirations`, `options.listStrikes`    | [`chain.ts`](src/desk/chain.ts)                                            |
 | Errors a person can act on              | `ApiError`, `ValidationError`                       | [`errors.ts`](src/traderspost/errors.ts)                                   |
 

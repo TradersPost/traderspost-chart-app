@@ -5,6 +5,7 @@ import type { Account, Instrument } from '../traderspost/accounts.ts'
 import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import { hasCode, needsReconnect } from '../traderspost/errors.ts'
 import { keyOfPosition, orderTime } from '../traderspost/orders.ts'
+import { InfoButton } from '../ui/InfoButton.tsx'
 import { useStore } from '../ui/use-store.ts'
 import { BalanceStrip } from './BalanceStrip.tsx'
 import styles from './BookPanel.module.css'
@@ -227,6 +228,10 @@ function Positions({ desk, onChart }: ListProps) {
             name: '',
             cell: position => (
                 <Actions>
+                    <InfoButton
+                        label={position.symbol}
+                        onClick={() => desk.showSymbol(position)}
+                    />
                     {actions.of(position).length > 0 && (
                         <button
                             type="button"
@@ -265,6 +270,7 @@ function Positions({ desk, onChart }: ListProps) {
                 a.symbol.localeCompare(b.symbol),
             )}
             keyOfRow={keyOfPosition}
+            onOpen={position => desk.showSymbol(position)}
         />
     )
 }
@@ -294,6 +300,10 @@ function OpenOrders({ desk, onChart }: ListProps) {
             name: '',
             cell: order => (
                 <Actions>
+                    <InfoButton
+                        label={orderText(order)}
+                        onClick={() => desk.showOrder(order)}
+                    />
                     {capabilities.editable(book.account, order).length > 0 && (
                         <button
                             type="button"
@@ -317,10 +327,18 @@ function OpenOrders({ desk, onChart }: ListProps) {
         },
     ]
 
-    return <Table columns={columns} rows={book.working} keyOfRow={idOfOrder} />
+    return (
+        <Table
+            columns={columns}
+            rows={book.working}
+            keyOfRow={idOfOrder}
+            onOpen={order => desk.showOrder(order)}
+        />
+    )
 }
 
-function PastOrders({ desk: { book }, onChart }: ListProps) {
+function PastOrders({ desk, onChart }: ListProps) {
+    const { book } = desk
     const columns: Column<Order>[] = [
         symbolColumn(onChart),
         SIDE,
@@ -348,9 +366,27 @@ function PastOrders({ desk: { book }, onChart }: ListProps) {
             ),
         },
         { name: 'Time', cell: order => when(orderTime(order)) },
+        {
+            name: '',
+            cell: order => (
+                <Actions>
+                    <InfoButton
+                        label={orderText(order)}
+                        onClick={() => desk.showOrder(order)}
+                    />
+                </Actions>
+            ),
+        },
     ]
 
-    return <Table columns={columns} rows={book.past} keyOfRow={idOfOrder} />
+    return (
+        <Table
+            columns={columns}
+            rows={book.past}
+            keyOfRow={idOfOrder}
+            onOpen={order => desk.showOrder(order)}
+        />
+    )
 }
 
 const LISTS = { positions: Positions, open: OpenOrders, past: PastOrders }

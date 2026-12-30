@@ -4,6 +4,7 @@ import { Dialog } from '../ui/Dialog.tsx'
 import { useStore } from '../ui/use-store.ts'
 import styles from './ConfirmDialog.module.css'
 import type { Asked, Confirmation, Note, Preview } from './confirmation.ts'
+import { Details, Figures } from './Facts.tsx'
 import { Head, Profit } from './parts.tsx'
 
 /** What would happen, and the button that sends it. */
@@ -60,7 +61,7 @@ function Question({
                     Checking with the broker
                 </p>
             )}
-            {found !== null && <Details found={found} />}
+            {found !== null && <Found found={found} />}
             <div role="alert">
                 {notes.map(note => (
                     <NoteBox key={note.title} note={note} />
@@ -97,7 +98,7 @@ function Question({
     )
 }
 
-const Details = ({
+const Found = ({
     found: { head, about, figures = [], details = [], list = [] },
 }: {
     found: Preview
@@ -109,41 +110,8 @@ const Details = ({
             </p>
         )}
         {about && <p className={styles.about}>{about}</p>}
-        {figures.length > 0 && (
-            <dl className={styles.figures}>
-                {figures.map(({ name, value, note, way }) => (
-                    <div key={name}>
-                        <dt>{name}</dt>
-                        <dd data-way={note ? '' : way}>{value}</dd>
-                        {note && (
-                            <dd className={styles.note} data-way={way}>
-                                {note}
-                            </dd>
-                        )}
-                    </div>
-                ))}
-            </dl>
-        )}
-        {details.length > 0 && (
-            <dl className={styles.details}>
-                {details.map(({ name, value, before }) => (
-                    <div key={name}>
-                        <dt>{name}</dt>
-                        <dd>
-                            {before === undefined ? (
-                                value
-                            ) : (
-                                <>
-                                    <s>{before}</s>
-                                    <span className={styles.to}> to </span>
-                                    <strong>{value}</strong>
-                                </>
-                            )}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-        )}
+        <Figures figures={figures} />
+        <Details details={details} />
         {list.length > 0 && (
             <ul className={styles.list}>
                 {list.map(({ one, about: does, profit }) => (

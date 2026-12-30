@@ -14,6 +14,7 @@ import { CLASS_NAMES } from '../symbols/search.ts'
 import { signOut } from '../traderspost/signed-in.ts'
 import { CONNECT_PAGE } from '../ui/brokers.ts'
 import { Check } from '../ui/Field.tsx'
+import { InfoButton } from '../ui/InfoButton.tsx'
 import { useStore } from '../ui/use-store.ts'
 import type { Workspace } from '../workspace.ts'
 import { AccountMenu } from './AccountMenu.tsx'
@@ -60,6 +61,10 @@ export function Header({
                     account={account}
                     symbol={ticker.symbol}
                     onPick={picked => workspace.choose({ ticker: picked })}
+                />
+                <InfoButton
+                    label={ticker.symbol}
+                    onClick={() => desk.showSymbol()}
                 />
                 <Price workspace={workspace} />
                 <div className={styles.name}>

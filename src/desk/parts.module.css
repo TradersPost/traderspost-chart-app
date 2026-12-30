@@ -18,6 +18,9 @@
 .side {
     font-weight: 600;
 }
+.status {
+    white-space: nowrap;
+}
 .status::before {
     content: "";
     display: inline-block;

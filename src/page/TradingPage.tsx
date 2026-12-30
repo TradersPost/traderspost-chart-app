@@ -6,7 +6,9 @@ import { BookPanel } from '../desk/BookPanel.tsx'
 import { ChainDialog } from '../desk/ChainDialog.tsx'
 import { ConfirmDialog } from '../desk/ConfirmDialog.tsx'
 import type { Desk } from '../desk/desk.ts'
+import { OrderDialog } from '../desk/OrderDialog.tsx'
 import { OrderEditor } from '../desk/OrderEditor.tsx'
+import { SymbolDialog } from '../desk/SymbolDialog.tsx'
 import { TicketForm } from '../desk/TicketForm.tsx'
 import { signIn } from '../traderspost/signed-in.ts'
 import { useStore } from '../ui/use-store.ts'
@@ -79,12 +81,23 @@ export function TradingPage({
 /** What is open over the page. */
 function Dialogs({ desk, workspace }: { desk: Desk; workspace: Workspace }) {
     useStore(desk)
-    const { editing, chain, menu } = desk
+    const { editing, chain, menu, order, symbol } = desk
 
     return (
         <>
             {menu !== null && (
                 <ActionMenu menu={menu} onClose={() => desk.closeMenu()} />
+            )}
+            {order !== null && (
+                <OrderDialog key={order.id} order={order} desk={desk} />
+            )}
+            {symbol !== null && (
+                <SymbolDialog
+                    key={symbol.symbol}
+                    details={symbol}
+                    desk={desk}
+                    onChart={ticker => workspace.choose({ ticker })}
+                />
             )}
             {editing !== null && (
                 <OrderEditor
