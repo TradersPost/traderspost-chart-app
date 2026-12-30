@@ -10,7 +10,7 @@ import { OrderDialog } from '../desk/OrderDialog.tsx'
 import { OrderEditor } from '../desk/OrderEditor.tsx'
 import { SymbolDialog } from '../desk/SymbolDialog.tsx'
 import { TicketForm } from '../desk/TicketForm.tsx'
-import { signIn } from '../traderspost/signed-in.ts'
+import { goToSignIn } from '../traderspost/sign-in.ts'
 import { useStore } from '../ui/use-store.ts'
 import type { Arrival } from '../welcome/arrival.ts'
 import type { Workspace } from '../workspace.ts'
@@ -60,7 +60,7 @@ export function TradingPage({
                         book={book}
                         quote={quote}
                         onAllow={() =>
-                            signIn(true).catch((error: unknown) => {
+                            goToSignIn(true).catch((error: unknown) => {
                                 console.error(error)
                                 desk.notice.say(
                                     'TradersPost could not be reached. Try again.',

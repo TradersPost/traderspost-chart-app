@@ -4,7 +4,7 @@ import { messageOf } from '@traderspost/accounts'
 import { type ReactNode, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { TradingPage, WaitingPage } from './page/TradingPage.tsx'
-import { comeBack, session } from './traderspost/signed-in.ts'
+import { signIn } from './traderspost/sign-in.ts'
 import { ArrivalScreen } from './welcome/ArrivalScreen.tsx'
 import { Arrival } from './welcome/arrival.ts'
 import { SignIn } from './welcome/SignIn.tsx'
@@ -21,8 +21,8 @@ if (root === null) {
 const page = createRoot(root)
 const show = (shown: ReactNode) => page.render(<StrictMode>{shown}</StrictMode>)
 
-const result = await comeBack()
-if (session.isSignedIn) {
+const result = await signIn.resume()
+if (signIn.isSignedIn) {
     // Only right after signing in, and never for those who want less motion.
     const arrival = new Arrival(
         result === 'signed-in' &&
@@ -37,7 +37,7 @@ if (session.isSignedIn) {
         )
     showUnder(<WaitingPage problem={null} />)
     try {
-        const workspace = await openWorkspace(session.scopes, arrival)
+        const workspace = await openWorkspace(signIn.scopes, arrival)
         showUnder(<TradingPage workspace={workspace} arrival={arrival} />)
         arrival.ready(workspace.chart.status, () =>
             workspace.chart.overlay.candles(),

@@ -139,7 +139,7 @@ To put it online:
 
 1. Run `npm run build`. The app is then in `dist/`: static files for any web host, with nothing to run on a server.
 2. Serve it over `https` at the root of a domain. It registers that address with TradersPost by itself at the first sign-in.
-3. Give it your own logo (`src/assets/`; the TradersPost ones are trademarks) and your own name (`APP_NAME` in [`session.ts`](src/traderspost/session.ts), which people see when they sign in), and keep the Vela mark on the chart and the `NOTICE.txt` in the build.
+3. Give it your own logo (`src/assets/`; the TradersPost ones are trademarks) and your own name (`appName` in [`sign-in.ts`](src/traderspost/sign-in.ts), which people see when they sign in), and keep the Vela mark on the chart and the `NOTICE.txt` in the build.
 
 ## Find your way in the code
 
@@ -147,7 +147,7 @@ It is TypeScript with [React](https://react.dev) and [Vite](https://vite.dev). R
 TypeScript (`.ts`) that knows nothing of it. The parts
 that every trading app needs are not here but in the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), which works with Vue,
 Svelte or no framework too: `@traderspost/accounts` keeps the positions, orders and balances, `@traderspost/chart` draws the chart with them,
-`@traderspost/orders` has the rules of the order form and sends an order once, and `@traderspost/mock` is the pretend API of the demo and the tests. The two
+`@traderspost/orders` has the rules of the order form and sends an order once, `@traderspost/sign-in` signs people in, and `@traderspost/mock` is the pretend API of the demo and the tests. The two
 meet in one small hook, [`useStore`](src/ui/use-store.ts).
 
 | Folder                                 | What is in it                                                           |
@@ -179,7 +179,7 @@ This is the heart of it: a client, a preview, an order, and its changes as they 
 ```ts
 import { createClient, OrderSide, OrderType } from '@traderspost/sdk'
 
-const client = createClient({ tokenProvider: () => session.token() })
+const client = createClient({ tokenProvider: () => signIn.token() })
 const order = {
     id: accountId,
     body: {
@@ -206,19 +206,19 @@ await stream.start()
 
 The app has the rest, which a real one needs:
 
-|                                         | SDK                                                 | Here                                       |
-| --------------------------------------- | --------------------------------------------------- | ------------------------------------------ |
-| Sign in without a server or a secret    | `OAuth` with PKCE                                   | [`session.ts`](src/traderspost/session.ts) |
-| A client that asks for a fresh token    | `createClient({ tokenProvider })`                   | [`client.ts`](src/traderspost/client.ts)   |
-| Preview, then send an order once        | `orders.previewCreate`, `orders.create`             | `@traderspost/orders`                      |
-| Change, cancel and close                | `orders.modify`, `orders.cancel`, `positions.close` | `@traderspost/orders`                      |
-| Live bars, quotes, orders and positions | `stream()`                                          | `@traderspost/accounts`                    |
-| Keep up after a lost connection         | `resync()`                                          | `@traderspost/accounts`                    |
-| History, a page at a time               | `bars.list`                                         | `@traderspost/accounts`                    |
-| What each broker takes                  | `brokers.getCapabilities`                           | `@traderspost/accounts`                    |
-| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | [`details.ts`](src/symbols/details.ts)     |
-| Option chains                           | `options.listExpirations`, `options.listStrikes`    | [`chain.ts`](src/desk/chain.ts)            |
-| Errors a person can act on              | `ApiError`, `ValidationError`                       | `@traderspost/accounts`                    |
+|                                         | SDK                                                 | Here                                     |
+| --------------------------------------- | --------------------------------------------------- | ---------------------------------------- |
+| Sign in without a server or a secret    | `OAuth` with PKCE                                   | `@traderspost/sign-in`                   |
+| A client that asks for a fresh token    | `createClient({ tokenProvider })`                   | [`client.ts`](src/traderspost/client.ts) |
+| Preview, then send an order once        | `orders.previewCreate`, `orders.create`             | `@traderspost/orders`                    |
+| Change, cancel and close                | `orders.modify`, `orders.cancel`, `positions.close` | `@traderspost/orders`                    |
+| Live bars, quotes, orders and positions | `stream()`                                          | `@traderspost/accounts`                  |
+| Keep up after a lost connection         | `resync()`                                          | `@traderspost/accounts`                  |
+| History, a page at a time               | `bars.list`                                         | `@traderspost/accounts`                  |
+| What each broker takes                  | `brokers.getCapabilities`                           | `@traderspost/accounts`                  |
+| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | [`details.ts`](src/symbols/details.ts)   |
+| Option chains                           | `options.listExpirations`, `options.listStrikes`    | [`chain.ts`](src/desk/chain.ts)          |
+| Errors a person can act on              | `ApiError`, `ValidationError`                       | `@traderspost/accounts`                  |
 
 ## How it works
 
