@@ -1,5 +1,5 @@
 // The sea of candles that the sign-in and the arrival are drawn with.
-import type { PlacedCandles } from '../trades/drawing.ts'
+import type { PlacedCandles } from '@traderspost/chart'
 import type { Camera } from './camera.ts'
 import { FRAGMENT, FRONT, PART, SEA, VERTEX } from './shaders.ts'
 

@@ -1,7 +1,7 @@
 // What is shown once after a sign-in, while the accounts are read: the brokers of the customer light up, then the camera flies into their chart.
-import type { ChartStatus } from '../chart/status.ts'
-import { Store } from '../traderspost/store.ts'
-import type { PlacedCandles } from '../trades/drawing.ts'
+
+import { Store } from '@traderspost/accounts'
+import type { ChartStatus, PlacedCandles } from '@traderspost/chart'
 
 /** Long enough to see where one is, and the last broker light up. */
 const LOOK_MS = 900

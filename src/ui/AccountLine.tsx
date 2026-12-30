@@ -1,4 +1,4 @@
-import type { Account } from '../traderspost/accounts.ts'
+import type { Account } from '@traderspost/accounts'
 import styles from './AccountLine.module.css'
 import { BrokerLogo } from './BrokerLogo.tsx'
 

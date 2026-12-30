@@ -1,4 +1,4 @@
-import { Store } from '../traderspost/store.ts'
+import { Store } from '@traderspost/accounts'
 
 const SHOWN_MS = 10_000
 

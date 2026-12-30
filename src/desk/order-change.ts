@@ -1,5 +1,5 @@
+import type { EditableField, OrderChange } from '@traderspost/accounts'
 import type { Order } from '@traderspost/sdk'
-import type { EditableField, OrderChange } from '../traderspost/capabilities.ts'
 import { fieldValue } from './text.ts'
 
 /** What of the values that were typed is another one than the order has, or null when that is nothing. */

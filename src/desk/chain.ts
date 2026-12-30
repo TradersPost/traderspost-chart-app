@@ -1,16 +1,21 @@
 // The option chain of a stock or an index: its expirations, the strikes of one of them, and their prices as they move.
+
+import {
+    type Account,
+    type Instrument,
+    idOf,
+    type LiveStream,
+    messageOf,
+    Store,
+} from '@traderspost/accounts'
+import { amountText } from '@traderspost/chart'
 import type {
     OptionExpiration,
     OptionStrike,
     OptionType,
     Quote,
 } from '@traderspost/sdk'
-import { amountText } from '../format.ts'
-import { type Account, type Instrument, idOf } from '../traderspost/accounts.ts'
 import { traderspost } from '../traderspost/client.ts'
-import { messageOf } from '../traderspost/errors.ts'
-import type { LiveStream } from '../traderspost/live.ts'
-import { Store } from '../traderspost/store.ts'
 
 /** Strikes nearest the price. A stream may follow 100 symbols, and each strike has a call and a put. */
 const FEW = 12

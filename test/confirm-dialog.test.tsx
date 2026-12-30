@@ -2,12 +2,12 @@
 import './dialogs.ts'
 import { cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
+import type { AccountBook } from '@traderspost/accounts'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ConfirmDialog } from '../src/desk/ConfirmDialog.tsx'
 import { Confirmation, type Preview } from '../src/desk/confirmation.ts'
 import { Notice } from '../src/desk/notice.ts'
-import type { AccountBook } from '../src/traderspost/book.ts'
 import { ACCOUNT, orderWith } from './orders.ts'
 
 vi.mock('../src/traderspost/client.ts', () => ({ traderspost: {} }))

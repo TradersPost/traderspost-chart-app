@@ -1,5 +1,5 @@
+import { ChartStatus } from '@traderspost/chart'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { ChartStatus } from '../src/chart/status.ts'
 import { Arrival } from '../src/welcome/arrival.ts'
 
 const BROKERS = [

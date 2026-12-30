@@ -1,3 +1,4 @@
+import type { Account } from '@traderspost/accounts'
 import {
     type FocusEvent,
     Fragment,
@@ -6,7 +7,6 @@ import {
     useRef,
     useState,
 } from 'react'
-import type { Account } from '../traderspost/accounts.ts'
 import { BrokerLogo } from '../ui/BrokerLogo.tsx'
 import { CONNECT_PAGE } from '../ui/brokers.ts'
 import styles from './AccountMenu.module.css'

@@ -1,5 +1,5 @@
+import type { Store } from '@traderspost/accounts'
 import { useCallback, useSyncExternalStore } from 'react'
-import type { Store } from '../traderspost/store.ts'
 
 /**
  * Draws the component again after each change of the store. With `wait` that is at most once in so many milliseconds, for what changes with

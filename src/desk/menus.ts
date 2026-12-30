@@ -1,6 +1,6 @@
+import type { HeldPosition } from '@traderspost/accounts'
+import { type Place, priceText } from '@traderspost/chart'
 import type { OrderSide } from '@traderspost/sdk'
-import { priceText } from '../format.ts'
-import type { HeldPosition } from '../traderspost/book.ts'
 import { positionText, TYPE_NAMES } from './text.ts'
 import type { Ticket } from './ticket.ts'
 
@@ -11,12 +11,6 @@ export interface MenuAction {
     side?: OrderSide
     why?: string
     run: () => void
-}
-
-/** A place of the page. */
-export interface Place {
-    x: number
-    y: number
 }
 
 export interface Menu {

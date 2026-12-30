@@ -1,7 +1,8 @@
 # TradersPost chart demo
 
 **One trading app for every broker TradersPost supports.** A chart with live candles, your positions and orders on it, and an order form. Built
-with React and the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own
+with React, the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit) and the
+[TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own
 trading app from it.
 
 **Works with** Tradovate · NinjaTrader · TradeStation · Alpaca · Interactive Brokers · ProjectX · Robinhood · tastytrade · Webull ·
@@ -143,22 +144,24 @@ To put it online:
 ## Find your way in the code
 
 It is TypeScript with [React](https://react.dev) and [Vite](https://vite.dev). React draws the page (`.tsx`), and everything else is plain
-TypeScript (`.ts`) that knows nothing of it. So you can take `src/traderspost/` and the chart along to Vue, Svelte or no framework at all. The two
+TypeScript (`.ts`) that knows nothing of it. The parts
+that every trading app needs are not here but in the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), which works with Vue,
+Svelte or no framework too: `@traderspost/accounts` keeps the positions, orders and balances, `@traderspost/chart` draws the chart with them, and
+`@traderspost/mock` is the pretend API of the demo and the tests. The two
 meet in one small hook, [`useStore`](src/ui/use-store.ts).
 
-| Folder                                 | What is in it                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------ |
-| [`src/traderspost/`](src/traderspost)  | All use of the API: sign-in, client, streams, candles, orders, positions |
-| [`src/chart/`](src/chart)              | The chart, where its candles come from, and the price in the header      |
-| [`src/trades/`](src/trades)            | Positions, orders and fills drawn on the chart                           |
-| [`src/desk/`](src/desk)                | The lists, their details, the order form, the option chain, the reviews  |
-| [`src/symbols/`](src/symbols)          | The symbol search and the details of a symbol                            |
-| [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart       |
-| [`src/page/`](src/page)                | The page and its header                                                  |
-| [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, broker logos, `useStore`     |
-| [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                                 |
-| [`mock/`](mock)                        | A stand-in for the API with invented data, for the demo and the tests    |
-| [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                      |
+| Folder                                 | What is in it                                                           |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| [`src/traderspost/`](src/traderspost)  | The sign-in and the client of the API                                   |
+| [`src/chart/`](src/chart)              | The place of the chart, and the link to what is charted                 |
+| [`src/desk/`](src/desk)                | The lists, their details, the order form, the option chain, the reviews |
+| [`src/symbols/`](src/symbols)          | The symbol search and the details of a symbol                           |
+| [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart      |
+| [`src/page/`](src/page)                | The page and its header                                                 |
+| [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, broker logos, `useStore`    |
+| [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                                |
+| [`mock/`](mock)                        | Runs the app on invented accounts, with `@traderspost/mock`             |
+| [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                     |
 
 | Command            | What it does                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------- |
@@ -203,19 +206,19 @@ await stream.start()
 
 The app has the rest, which a real one needs:
 
-|                                         | SDK                                                 | Here                                                                       |
-| --------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
-| Sign in without a server or a secret    | `OAuth` with PKCE                                   | [`session.ts`](src/traderspost/session.ts)                                 |
-| A client that asks for a fresh token    | `createClient({ tokenProvider })`                   | [`client.ts`](src/traderspost/client.ts)                                   |
-| Preview, then send an order once        | `orders.previewCreate`, `orders.create`             | [`trader.ts`](src/desk/trader.ts)                                          |
-| Change, cancel and close                | `orders.modify`, `orders.cancel`, `positions.close` | [`trader.ts`](src/desk/trader.ts)                                          |
-| Live bars, quotes, orders and positions | `stream()`                                          | [`live.ts`](src/traderspost/live.ts)                                       |
-| Keep up after a lost connection         | `resync()`                                          | [`live.ts`](src/traderspost/live.ts), [`book.ts`](src/traderspost/book.ts) |
-| History, a page at a time               | `bars.list`                                         | [`bars.ts`](src/traderspost/bars.ts)                                       |
-| What each broker takes                  | `brokers.getCapabilities`                           | [`capabilities.ts`](src/traderspost/capabilities.ts)                       |
-| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | [`details.ts`](src/symbols/details.ts)                                     |
-| Option chains                           | `options.listExpirations`, `options.listStrikes`    | [`chain.ts`](src/desk/chain.ts)                                            |
-| Errors a person can act on              | `ApiError`, `ValidationError`                       | [`errors.ts`](src/traderspost/errors.ts)                                   |
+|                                         | SDK                                                 | Here                                       |
+| --------------------------------------- | --------------------------------------------------- | ------------------------------------------ |
+| Sign in without a server or a secret    | `OAuth` with PKCE                                   | [`session.ts`](src/traderspost/session.ts) |
+| A client that asks for a fresh token    | `createClient({ tokenProvider })`                   | [`client.ts`](src/traderspost/client.ts)   |
+| Preview, then send an order once        | `orders.previewCreate`, `orders.create`             | [`trader.ts`](src/desk/trader.ts)          |
+| Change, cancel and close                | `orders.modify`, `orders.cancel`, `positions.close` | [`trader.ts`](src/desk/trader.ts)          |
+| Live bars, quotes, orders and positions | `stream()`                                          | `@traderspost/accounts`                    |
+| Keep up after a lost connection         | `resync()`                                          | `@traderspost/accounts`                    |
+| History, a page at a time               | `bars.list`                                         | `@traderspost/accounts`                    |
+| What each broker takes                  | `brokers.getCapabilities`                           | `@traderspost/accounts`                    |
+| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | [`details.ts`](src/symbols/details.ts)     |
+| Option chains                           | `options.listExpirations`, `options.listStrikes`    | [`chain.ts`](src/desk/chain.ts)            |
+| Errors a person can act on              | `ApiError`, `ValidationError`                       | `@traderspost/accounts`                    |
 
 ## How it works
 
@@ -242,7 +245,7 @@ the newest are read every 5 seconds.
 
 ## Good to know
 
-- Holidays and early closes of the markets are not in the API: the hours are in [`market-hours.ts`](src/chart/market-hours.ts).
+- Holidays and early closes of the markets are not in the API: `@traderspost/chart` has the usual hours.
 - A take profit or stop loss cannot be added to a position that is already open, as a pair that cancels each other. Send them with the entry.
 - Sizing by risk does not count fees, or a fill past the stop loss.
 - To use another API address, copy the line in [`.env`](.env) to `.env.local` and change it there.

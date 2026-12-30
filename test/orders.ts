@@ -1,6 +1,5 @@
+import type { Account, HeldPosition } from '@traderspost/accounts'
 import type { Order } from '@traderspost/sdk'
-import type { Account } from '../src/traderspost/accounts.ts'
-import type { HeldPosition } from '../src/traderspost/book.ts'
 
 /** An order for a test, with only what matters to it. */
 export const orderWith = (parts: Partial<Order>): Order =>

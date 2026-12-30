@@ -1,23 +1,19 @@
 // Everything behind the page of a customer who is signed in: the live stream, what is charted, the account and what is done in it.
 // It knows nothing of React. The page in `src/page` draws what is in here and calls it.
-import type { Scope } from '@traderspost/sdk'
-import { readLink, writeLink } from './chart/link.ts'
-import { type Chosen, Market } from './chart/market.ts'
-import { Quote } from './chart/quote.ts'
-import { ChartStatus } from './chart/status.ts'
-import { ChartView } from './chart/view.ts'
-import { Desk } from './desk/desk.ts'
-import { kept } from './desk/kept.ts'
+
 import {
     type Account,
-    accountsOf,
+    AccountBook,
+    type LiveStream,
+    openAccounts,
     type ReadingBrokers,
-} from './traderspost/accounts.ts'
-import { AccountBook } from './traderspost/book.ts'
-import { LiveStream } from './traderspost/live.ts'
-import { followQuotes } from './traderspost/quotes.ts'
-import { TradeOverlay } from './trades/overlay.ts'
-import { minMoveOf, pointValueOf } from './trades/steps.ts'
+} from '@traderspost/accounts'
+import { type Chosen, TradingChart } from '@traderspost/chart'
+import type { Scope } from '@traderspost/sdk'
+import { readLink, writeLink } from './chart/link.ts'
+import { Desk } from './desk/desk.ts'
+import { kept } from './desk/kept.ts'
+import { traderspost } from './traderspost/client.ts'
 
 /** Whether the person hid the trades on the chart. */
 const TRADES_HIDDEN = 'trades-hidden'
@@ -27,22 +23,20 @@ export async function openWorkspace(
     scopes: Scope[],
     reading?: ReadingBrokers,
 ): Promise<Workspace> {
-    const stream = new LiveStream()
-    await stream.open()
-    const accounts = await accountsOf(stream, scopes, reading)
+    const { stream, accounts } = await openAccounts(
+        traderspost,
+        scopes,
+        reading,
+    )
 
     return new Workspace(stream, accounts, await readLink(accounts))
 }
 
 export class Workspace {
     readonly accounts: [Account, ...Account[]]
-    readonly market: Market
-    readonly quote = new Quote()
-    readonly status = new ChartStatus()
     readonly book: AccountBook
+    readonly chart: TradingChart
     readonly desk: Desk
-    readonly view: ChartView
-    readonly overlay: TradeOverlay
 
     constructor(
         stream: LiveStream,
@@ -50,55 +44,43 @@ export class Workspace {
         chosen: Chosen,
     ) {
         this.accounts = accounts
-        const market = new Market(chosen)
-        this.market = market
-        this.book = new AccountBook(stream)
-        this.desk = new Desk(stream, market, this.quote, this.book)
-        this.overlay = this.#overlay()
-        this.view = new ChartView({
+        this.book = new AccountBook(traderspost, stream)
+        this.chart = new TradingChart({
+            client: traderspost,
             stream,
-            market,
-            quote: this.quote,
-            status: this.status,
-            onCreated: chart => this.overlay.addTo(chart),
-            // A price of the symbol before means nothing here.
-            onSwitch: () => this.overlay.untap(),
+            book: this.book,
+            ...chosen,
         })
-        followQuotes(stream, this.book)
-        this.#show()
+        const { market, quote } = this.chart
+        this.desk = new Desk(stream, market, quote, this.book)
+        this.#connect()
+        writeLink(market)
+        this.desk.ticket.follow()
     }
 
     /** The person chose something else to look at. */
     choose(change: Partial<Chosen>): void {
-        this.market.choose(change)
-        this.#show()
+        this.chart.choose(change)
+        writeLink(this.chart.market)
+        this.desk.ticket.follow()
     }
 
     get hasTrades(): boolean {
-        return this.overlay.isOn
+        return this.chart.overlay.isOn
     }
 
     showTrades(isOn: boolean): void {
         kept.keep(TRADES_HIDDEN, !isOn)
-        this.overlay.toggle(isOn)
+        this.chart.overlay.toggle(isOn)
     }
 
-    #show(): void {
-        const { account, ticker } = this.market
-        writeLink(this.market)
-        this.book.follow(account, ticker)
-        this.desk.ticket.follow()
-        this.view.show()
-    }
-
-    /** The trades on the chart, and what is done with them there. */
-    #overlay(): TradeOverlay {
-        const { market, quote, book, desk } = this
+    /** What is done with the trades on the chart. */
+    #connect(): void {
+        const { desk } = this
+        const { overlay, quote } = this.chart
         const { ticket, trader } = desk
-        const overlay = new TradeOverlay(book, {
+        overlay.connect({
             canEdit: (order, field) => desk.canEdit(order, field),
-            minMove: order => minMoveOf(market, quote, book, order),
-            pointValue: () => pointValueOf(market, quote),
             onEdit: (order, change) =>
                 change === null
                     ? desk.edit(order)
@@ -135,7 +117,5 @@ export class Workspace {
                 overlay.draw()
             }
         })
-
-        return overlay
     }
 }

@@ -1,5 +1,7 @@
 // The sign-in to TradersPost: OAuth with PKCE, by an app without a secret that registers itself.
 // It lasts as long as the tab: another tab signs in for itself.
+
+import { messageOf } from '@traderspost/accounts'
 import {
     OAuth,
     OAuthError,
@@ -8,7 +10,6 @@ import {
     TokenSet,
     withMetadata,
 } from '@traderspost/sdk'
-import { messageOf } from './errors.ts'
 
 const APP_NAME = 'TradersPost chart demo'
 /** An access token lasts an hour. It is renewed this long before it ends. */

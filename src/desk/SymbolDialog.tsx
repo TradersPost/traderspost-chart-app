@@ -1,10 +1,12 @@
+import {
+    type Instrument,
+    keyOfPosition,
+    OWN_CLASSES,
+} from '@traderspost/accounts'
+import { amountText, changeText, priceText } from '@traderspost/chart'
 import { useEffect } from 'react'
-import { changeText } from '../chart/quote.ts'
-import { amountText, priceText } from '../format.ts'
 import { rangeOf, type SymbolDetails } from '../symbols/details.ts'
 import { CLASS_NAMES, optionOf } from '../symbols/search.ts'
-import { type Instrument, OWN_CLASSES } from '../traderspost/accounts.ts'
-import { keyOfPosition } from '../traderspost/orders.ts'
 import { CloseButton } from '../ui/CloseButton.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
 import { Pending } from '../ui/Pending.tsx'

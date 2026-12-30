@@ -1,8 +1,9 @@
 // What is charted, in the address of the page: a chart can be linked, bookmarked and reloaded. Without a link it is that of the last visit.
+
+import type { Account, Instrument } from '@traderspost/accounts'
+import { type Chosen, TIMEFRAMES } from '@traderspost/chart'
 import type { TickerAssetClass } from '@traderspost/sdk'
 import { search } from '../symbols/search.ts'
-import type { Account, Instrument } from '../traderspost/accounts.ts'
-import { type Chosen, TIMEFRAMES } from './market.ts'
 
 const LAST_CHART = 'last-chart'
 

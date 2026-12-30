@@ -1,7 +1,11 @@
+import type { EditableField, HeldPosition } from '@traderspost/accounts'
+import {
+    amountText,
+    capitalized,
+    moneyText,
+    priceText,
+} from '@traderspost/chart'
 import type { Order } from '@traderspost/sdk'
-import { amountText, capitalized, moneyText, priceText } from '../format.ts'
-import type { HeldPosition } from '../traderspost/book.ts'
-import type { EditableField } from '../traderspost/capabilities.ts'
 
 export const TYPE_NAMES: Record<string, string> = {
     market: 'Market',
