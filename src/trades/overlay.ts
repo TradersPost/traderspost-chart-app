@@ -6,12 +6,12 @@ import {
 } from '@luxalgo/vela/plugin'
 import type { Order } from '@traderspost/sdk'
 import type { Place } from '../desk/menus.ts'
-import type { Draft, DraftPrice } from '../desk/ticket.ts'
-import { byId } from '../dom.ts'
+import type { Draft, DraftPrice } from '../desk/order-rules.ts'
 import type { Instrument } from '../traderspost/accounts.ts'
 import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import type { EditableField, OrderChange } from '../traderspost/capabilities.ts'
 import { isWorking, keyOfPosition } from '../traderspost/orders.ts'
+import { type Measured, profitAt } from '../traderspost/profit.ts'
 import {
     addAt,
     drawAdd,
@@ -169,7 +169,6 @@ export class TradeOverlay {
     constructor(book: AccountBook, options: OverlayOptions) {
         this.book = book
         this.#on = options
-        this.listen(byId('stage'))
         const { pushes } = this
         const latest = () => this.shown
         registerNativeIndicator({
@@ -241,8 +240,10 @@ export class TradeOverlay {
         return now === undefined ? undefined : { position: now }
     }
 
-    /** The labels take the pointer before Vela does, which would scroll the chart. */
-    listen(stage: HTMLElement): void {
+    /** The labels take the pointer before Vela does, which would scroll the chart. Gives how to stop that. */
+    listen(stage: HTMLElement): () => void {
+        const gone = new AbortController()
+        const { signal } = gone
         let from: {
             handle: Handle
             y: number
@@ -255,14 +256,15 @@ export class TradeOverlay {
             event => {
                 if (from === null) {
                     const handle = this.handleAt(event)
-                    stage.classList.toggle(
-                        'on-order',
-                        handle !== undefined && !handle.exit,
-                    )
-                    stage.classList.toggle('on-exit', Boolean(handle?.exit))
+                    stage.dataset.pointer =
+                        handle === undefined
+                            ? ''
+                            : handle.exit
+                              ? 'exit'
+                              : 'order'
                 }
             },
-            true,
+            { capture: true, signal },
         )
         for (const name of [
             'pointerdown',
@@ -305,10 +307,10 @@ export class TradeOverlay {
                         }
                     }
                 },
-                { capture: true, passive: false },
+                { capture: true, passive: false, signal },
             )
         }
-        window.addEventListener('pointermove', event => {
+        const move = (event: PointerEvent) => {
             if (from === null || from.handle.exit) {
                 return
             }
@@ -343,7 +345,7 @@ export class TradeOverlay {
                 }
                 this.draw()
             }
-        })
+        }
         const end = (isDone: boolean, event: PointerEvent | null) => {
             if (from === null) {
                 if (tap !== null && isDone && event !== null) {
@@ -399,8 +401,13 @@ export class TradeOverlay {
                 this.putBack()
             }
         }
-        window.addEventListener('pointerup', event => end(true, event))
-        window.addEventListener('pointercancel', event => end(false, event))
+        window.addEventListener('pointermove', move, { signal })
+        window.addEventListener('pointerup', event => end(true, event), {
+            signal,
+        })
+        window.addEventListener('pointercancel', event => end(false, event), {
+            signal,
+        })
         window.addEventListener(
             'keydown',
             event => {
@@ -410,8 +417,10 @@ export class TradeOverlay {
                     end(false, null)
                 }
             },
-            true,
+            { capture: true, signal },
         )
+
+        return () => gone.abort()
     }
 
     /** Puts the button at the price that was tapped, or takes it away again. */
@@ -502,8 +511,8 @@ export class TradeOverlay {
             assetClass === book.ticker.assetClass
         const orders = [...book.orders.values()].filter(isCharted)
         const draft = this.#on.draft()
-        const worth = (position: HeldPosition) => (price: number) =>
-            book.profitAt(
+        const worth = (position: Measured) => (price: number) =>
+            profitAt(
                 {
                     ...position,
                     pointValue:
@@ -568,7 +577,8 @@ export class TradeOverlay {
                                                 ? 'long'
                                                 : 'short',
                                         averageEntryPrice: String(draft.entry),
-                                    } as HeldPosition),
+                                        valueCurrency: 'USD',
+                                    }),
                                 })
                               : []),
                       ]),

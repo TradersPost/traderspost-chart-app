@@ -1,6 +1,5 @@
 import type { Ticker, TickerAssetClass } from '@traderspost/sdk'
-import { market } from '../chart/market.ts'
-import type { Instrument } from '../traderspost/accounts.ts'
+import type { Account, Instrument } from '../traderspost/accounts.ts'
 import { traderspost } from '../traderspost/client.ts'
 
 /** Suggested before anything is typed, as far as the account can chart them. */
@@ -44,9 +43,10 @@ export const CLASS_NAMES: Partial<Record<TickerAssetClass, string>> = {
 }
 
 /** An account with nothing to chart offers what its broker trades: the chart then says why it is empty. */
-const isOffered = ({ assetClass }: Instrument): boolean =>
-    market.account.classes.length === 0 ||
-    market.account.classes.includes(assetClass)
+const isOffered =
+    ({ classes }: Account) =>
+    ({ assetClass }: Instrument): boolean =>
+        classes.length === 0 || classes.includes(assetClass)
 
 const rowOf = (ticker: Ticker): Instrument => ({
     symbol: ticker.currentContract?.name ?? ticker.name,
@@ -57,8 +57,8 @@ const rowOf = (ticker: Ticker): Instrument => ({
 
 /** The current contract of each: it changes every few months. */
 let futures: Promise<Instrument[][]> | undefined
-async function popularFutures(): Promise<Instrument[]> {
-    if (!market.account.classes.includes('futures')) {
+async function popularFutures({ classes }: Account): Promise<Instrument[]> {
+    if (!classes.includes('futures')) {
         return []
     }
     futures ??= Promise.all(
@@ -79,13 +79,18 @@ async function popularFutures(): Promise<Instrument[]> {
     return (await futures).flat()
 }
 
-/** The symbols that fit what was typed, the exact one first. */
-export async function search(text: string): Promise<Instrument[]> {
+/** The symbols of an account that fit what was typed, the exact one first. */
+export async function search(
+    text: string,
+    account: Account,
+): Promise<Instrument[]> {
     const typed = text.trim().toUpperCase()
     if (typed === '') {
-        return [...POPULAR, ...(await popularFutures()), ...INDEXES].filter(
-            isOffered,
-        )
+        return [
+            ...POPULAR,
+            ...(await popularFutures(account)),
+            ...INDEXES,
+        ].filter(isOffered(account))
     }
     const option = /^([A-Z.]+) (\d{6})([CP])([\d.]+)$/.exec(typed)
     if (option !== null) {
@@ -105,9 +110,9 @@ export async function search(text: string): Promise<Instrument[]> {
         const { data } = await traderspost.tickers.list({
             query,
             limit: 20,
-            ...(market.account.id === undefined
+            ...(account.id === undefined
                 ? {}
-                : { connectionAccountId: market.account.id }),
+                : { connectionAccountId: account.id }),
             // ESH2027 is a contract; ES is listed with its current one.
             includeContracts: /\d/.test(query),
         })
@@ -138,7 +143,7 @@ export async function search(text: string): Promise<Instrument[]> {
     return [
         ...new Map(
             found
-                .filter(isOffered)
+                .filter(isOffered(account))
                 .map(row => [`${row.symbol}|${row.assetClass}`, row]),
         ).values(),
     ].sort((a, b) => rank(a) - rank(b))

@@ -1,13 +1,7 @@
 import type { Order } from '@traderspost/sdk'
-import { el } from '../dom.ts'
 import { amountText, capitalized, moneyText, priceText } from '../format.ts'
 import type { HeldPosition } from '../traderspost/book.ts'
 import type { EditableField } from '../traderspost/capabilities.ts'
-
-/** Text and elements that make one line. */
-export type Parts = (Node | string)[]
-/** A detail by its name, or null for one that is left out. */
-export type Row = [name: string, ...value: Parts] | null
 
 export const TYPE_NAMES: Record<string, string> = {
     market: 'Market',
@@ -45,10 +39,6 @@ const STATUS_WAYS: Record<string, string> = {
     Error: 'down',
 }
 export const EXIT_NAMES = { profit: 'Take profit', loss: 'Stop loss' } as const
-export const MODE_NAMES: Record<string, string> = {
-    live: 'Live',
-    paper: 'Paper',
-}
 /** Why the table does not change by itself. The stream says nothing to the trader while it works. */
 export const LINK_NOTES: Record<string, string> = {
     connecting: 'Connecting to live updates',
@@ -168,47 +158,23 @@ export const fieldText = (field: EditableField, value: string): string =>
 export const positionText = (position: HeldPosition) =>
     `${capitalized(position.side)} ${amountText(position.quantity)} ${position.symbol}`
 
-export const headOf = (one: Order | HeldPosition): Parts => [
-    el('span', {
-        className: 'side',
-        textContent: capitalized(one.side),
-        data: { way: ['buy', 'long'].includes(one.side) ? 'up' : 'down' },
-    }),
-    ` ${'notional' in one ? sizeOf(one) : amountText(Math.abs(Number(one.quantity)))} ${one.symbol}`,
-]
 export const typeOf = (order: Order): string =>
     TYPE_NAMES[order.type] ?? words(order.type)
 export const durationText = (order: Order): string =>
     `${DURATION_NAMES[order.timeInForce] ?? words(order.timeInForce)}${order.extendedHours ? ', also outside regular hours' : ''}`
-/** One of several orders, in a line, by the name of what it does. */
-export const orderParts = (order: Order, name = typeOf(order)): Parts => [
-    el('span', {}, ...headOf(order)),
-    el('span', {
-        className: 'about',
-        textContent: [name, waitsFor(order).replace('–', '')].join(' ').trim(),
-    }),
-]
-export const profitCell = (profit: number | null) =>
-    el('span', {
-        textContent: profitText(profit),
-        data: { way: wayOf(profit) },
-    })
+/** What an order waits for, by the name of what it does. */
+export const aboutText = (order: Order, name = typeOf(order)): string =>
+    [name, waitsFor(order).replace('–', '')].join(' ').trim()
 
-export const LOADING = 'Loading'
-export const sideOf = ({ side }: { side: string }) =>
-    el('span', {
-        textContent: capitalized(side),
-        data: { way: ['buy', 'long'].includes(side) ? 'up' : 'down' },
-    })
-export function statusOf({ status }: Order): HTMLElement {
+/** The status of an order, and how that is colored. */
+export function statusOf({ status }: Order): [name: string, state: string] {
     const name = STATUS_NAMES[status] ?? words(status)
 
-    return el('span', {
-        className: 'status',
-        textContent: name,
-        data: { state: STATUS_WAYS[name] ?? '' },
-    })
+    return [name, STATUS_WAYS[name] ?? '']
 }
+/** Which of the two colors the side of an order or a position has. */
+export const wayOfSide = (side: string): 'up' | 'down' =>
+    ['buy', 'long'].includes(side) ? 'up' : 'down'
 
 /** From here on a day comes back in the list with another year. */
 const NEXT_YEAR_DAYS = 330
@@ -221,3 +187,27 @@ export const expirationText = (date: string, days: number): string =>
         ...(days >= NEXT_YEAR_DAYS ? { year: 'numeric' } : {}),
         timeZone: 'UTC',
     }).format(new Date(`${date}T00:00:00Z`))
+
+/** How far the price went from the average price, in the way of the position. */
+export function percentText(
+    { averageEntryPrice, side }: HeldPosition,
+    price: number | null,
+): string {
+    const entry = Number(averageEntryPrice ?? 0)
+    if (price === null || !(entry > 0)) {
+        return ''
+    }
+    const percent = ((price - entry) / entry) * (side === 'short' ? -100 : 100)
+    const text = Math.abs(percent).toFixed(2)
+
+    return `${Number(text) === 0 ? '' : percent < 0 ? '−' : '+'}${text}%`
+}
+
+export const dayText = (date: string): string =>
+    new Intl.DateTimeFormat(undefined, {
+        dateStyle: 'medium',
+        timeZone: 'UTC',
+    }).format(new Date(`${date}T00:00:00Z`))
+
+export const awayText = (days: number): string =>
+    days === 0 ? 'Today' : plural(days, 'day')

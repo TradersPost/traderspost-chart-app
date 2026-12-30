@@ -6,7 +6,7 @@ import { barOf, barsOf, type ChartBar, History } from '../traderspost/bars.ts'
 import { LateError } from '../traderspost/errors.ts'
 import type { LiveStream } from '../traderspost/live.ts'
 import { TIMEFRAMES } from './market.ts'
-import { status } from './status.ts'
+import type { ChartLink } from './status.ts'
 
 /** How often the newest bars are read of a broker without a stream of them. */
 const READ_AGAIN_MS = 5_000
@@ -45,10 +45,12 @@ export function providerOf(
     session: BarSessionChoice,
     {
         onBar: told,
+        onLink,
         onFailure,
         patience,
     }: {
         onBar: (bar: ChartBar) => void
+        onLink: (link: ChartLink) => void
         /** The chart has no bars at all. */
         onFailure: (error: unknown) => void
         /** How long the first bars may take, or null for as long as it takes. */
@@ -115,7 +117,7 @@ export function providerOf(
             const catchUp = async () => (await history.newest()).forEach(take)
             let timer: ReturnType<typeof setInterval> | undefined
             const readAgain = () => {
-                status.set('polled')
+                onLink('polled')
                 timer ??= setInterval(
                     () => catchUp().catch(console.error),
                     READ_AGAIN_MS,
@@ -140,7 +142,7 @@ export function providerOf(
 
                         return
                     }
-                    status.set(link)
+                    onLink(link)
                     hasGap ||= link === 'lost' || link === 'elsewhere'
                     if (hasGap && link === 'live') {
                         // What happened meanwhile is only in the history.

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import type { Draft } from '../src/desk/ticket.ts'
+import type { Draft } from '../src/desk/order-rules.ts'
 import {
     entryLines,
     exitLines,
@@ -73,7 +73,6 @@ const DRAFT: Draft & { entry: number } = {
     stop: null,
     limit: 100,
     entry: 100,
-    valueCurrency: 'USD',
     hasExits: true,
     profit: 90,
     loss: null,

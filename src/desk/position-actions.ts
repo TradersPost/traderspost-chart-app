@@ -28,7 +28,7 @@ export class PositionActions {
 
     of(position: HeldPosition): MenuAction[] {
         const { account } = this.book
-        const can = this.capabilities.now(account, position.assetClass)
+        const can = this.capabilities.known(account, position.assetClass)
         if (!account.enabled || !account.canTrade || can === null) {
             return []
         }
@@ -56,7 +56,7 @@ export class PositionActions {
         )
 
         return {
-            parts: ['Close half'],
+            label: 'Close half',
             why:
                 Number(quantity) === 0
                     ? `${amountText(held)} cannot be split.`
@@ -69,7 +69,7 @@ export class PositionActions {
         const isLong = position.side === 'long'
 
         return {
-            parts: [`Reverse to ${isLong ? 'short' : 'long'}`],
+            label: `Reverse to ${isLong ? 'short' : 'long'}`,
             why: this.book.account.isLocked
                 ? 'New entries are locked for this account.'
                 : '',
@@ -79,14 +79,14 @@ export class PositionActions {
 
     /** The stop loss of the position goes to its average price, on the side that loses nothing. */
     breakeven(position: HeldPosition): MenuAction {
-        const parts = ['Move stop loss to breakeven']
+        const label = 'Move stop loss to breakeven'
         const stops = this.book
             .exitsOf(position)
             .filter(({ type }) => ['stop', 'stop_limit'].includes(type))
         const [stop] = stops
         if (stop === undefined || stops.length > 1) {
             return {
-                parts,
+                label,
                 why:
                     stops.length === 0
                         ? 'This position has no stop loss order.'
@@ -135,7 +135,7 @@ export class PositionActions {
                 : {}
 
         return {
-            parts,
+            label,
             why,
             run: () =>
                 this.trader.modify(stop, {

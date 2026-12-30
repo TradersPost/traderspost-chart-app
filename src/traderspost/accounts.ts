@@ -51,6 +51,11 @@ export interface Instrument {
     root?: string | undefined
 }
 
+export const isSameInstrument = (
+    one: Pick<Instrument, 'symbol' | 'assetClass'>,
+    other: Pick<Instrument, 'symbol' | 'assetClass'>,
+): boolean => one.symbol === other.symbol && one.assetClass === other.assetClass
+
 export type Timeframe = BarTimeframe
 
 /** What TradersPost has market data of itself, for the brokers that share none. */

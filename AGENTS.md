@@ -4,8 +4,8 @@ For AI coding tools and for people. This app places real orders when its user al
 
 ## What it is
 
-A trading chart in the browser: plain TypeScript, Vite, no framework and no server of its own. It calls the TradersPost API with
-[`@traderspost/sdk`](https://www.npmjs.com/package/@traderspost/sdk) and draws with [Vela](https://velacharts.dev).
+A trading chart in the browser, for every broker TradersPost supports: TypeScript, React and Vite, with no server of its own. It calls the
+TradersPost API with [`@traderspost/sdk`](https://www.npmjs.com/package/@traderspost/sdk) and draws with [Vela](https://velacharts.dev).
 
 ## Commands
 
@@ -38,22 +38,37 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 
 |                    |                                                                          |
 | ------------------ | ------------------------------------------------------------------------ |
+| `src/page/`        | The page: its header, and what is where                                  |
 | `src/traderspost/` | All use of the API: sign-in, client, streams, bars, orders and positions |
 | `src/chart/`       | The chart: Vela, where its bars come from, the price in the header       |
 | `src/trades/`      | Positions, orders and fills drawn on the chart                           |
 | `src/desk/`        | The table, the order form, the option chain and the confirmations        |
 | `src/symbols/`     | Search                                                                   |
-| `src/welcome/`     | The 3D scene behind the sign-in. It only decorates                       |
-| `src/app.ts`       | Puts them together                                                       |
+| `src/welcome/`     | The sign-in, and the 3D scene behind it, which only decorates            |
+| `src/ui/`          | What the components share: dialogs, fields, `useStore`                   |
+| `src/workspace.ts` | Everything behind the page, put together. No React in it                 |
+| `src/main.tsx`     | Shows the sign-in or the page                                            |
 | `mock/`            | A stand-in for the API with invented data. Not part of the build         |
 | `test/`, `e2e/`    | Unit tests (Vitest) and browser tests (Playwright)                       |
+
+## React draws, plain TypeScript thinks
+
+- A `.ts` file knows nothing of React. What changes over time is a `Store` (`src/traderspost/store.ts`): it holds the state, has the methods that
+  change it and calls `changed()`.
+- A `.tsx` file draws. It reads a store with `useStore(store)`, calls its methods, and keeps in `useState` only what nobody else needs, such as
+  the open tab. Prices tick faster than anyone reads: `useStore(store, 50)` draws at most every 50 ms. Do not use that for a store that a field is
+  bound to, as what is typed would come late.
+- A rule about orders is a pure function with a test (`src/desk/order-rules.ts`), not a line in a component.
+- Vela and the 3D scene draw in an element of their own, which React leaves alone (`src/chart/Stage.tsx`).
+- The styles of a component are in the `.module.css` beside it. `src/styles.css` has the colors and the plain elements.
 
 ## How the code is written
 
 - Types are strict. No `any`, no `!`: check, or throw with a message that says what is wrong.
 - Prices and quantities come as text in the API. Keep the text for what is sent, and use numbers only to draw and to estimate.
-- What a broker takes comes from its capabilities (`src/traderspost/capabilities.ts`). Do not write rules for one broker.
-- What comes from the API or the person is put in the page with `textContent` or `el()` from `src/dom.ts`, never as HTML.
+- What a broker takes comes from its capabilities (`src/traderspost/capabilities.ts`). Do not write rules for one broker: the app has to work with
+  each one TradersPost supports, and with the next.
+- What comes from the API or the person is drawn as text by React, never with `dangerouslySetInnerHTML`.
 - Words on the screen are those of a trader, not of the API.
 - A change of behavior comes with a test. When the app starts to use another endpoint, add it to `mock/server.ts` too.
 

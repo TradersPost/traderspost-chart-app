@@ -1,0 +1,133 @@
+import { useEffect, useRef } from 'react'
+import { ProblemText, Stage } from '../chart/Stage.tsx'
+import type { Problem } from '../chart/status.ts'
+import { ActionMenu } from '../desk/ActionMenu.tsx'
+import { BookPanel } from '../desk/BookPanel.tsx'
+import { ChainDialog } from '../desk/ChainDialog.tsx'
+import { ConfirmDialog } from '../desk/ConfirmDialog.tsx'
+import type { Desk } from '../desk/desk.ts'
+import { OrderEditor } from '../desk/OrderEditor.tsx'
+import { TicketForm } from '../desk/TicketForm.tsx'
+import { signIn } from '../traderspost/signed-in.ts'
+import { useStore } from '../ui/use-store.ts'
+import type { Workspace } from '../workspace.ts'
+import {
+    Brand,
+    Header,
+    HeaderRow,
+    SignOutButton,
+    StatusLight,
+} from './Header.tsx'
+import styles from './TradingPage.module.css'
+
+/** The page of a customer who is signed in: the chart, the account under it and the order form beside it. */
+export function TradingPage({ workspace }: { workspace: Workspace }) {
+    const { market, quote, book, desk } = workspace
+    const { ticket } = desk
+    useStore(market)
+    useStore(ticket)
+    const tradeButton = useRef<HTMLButtonElement>(null)
+    const { symbol } = market.ticker
+    useEffect(() => {
+        document.title = `${symbol} chart | TradersPost`
+    }, [symbol])
+
+    return (
+        <div className={styles.page}>
+            <Header workspace={workspace} tradeButton={tradeButton} />
+            <main>
+                <Stage workspace={workspace} />
+                {market.account.id !== undefined && (
+                    <BookPanel
+                        desk={desk}
+                        onChart={ticker => workspace.choose({ ticker })}
+                    />
+                )}
+                {ticket.isOpen && (
+                    <TicketForm
+                        ticket={ticket}
+                        book={book}
+                        quote={quote}
+                        onAllow={() =>
+                            signIn(true).catch((error: unknown) => {
+                                console.error(error)
+                                desk.notice.say(
+                                    'TradersPost could not be reached. Try again.',
+                                )
+                            })
+                        }
+                        onHide={() => {
+                            ticket.toggle(false)
+                            tradeButton.current?.focus()
+                        }}
+                    />
+                )}
+            </main>
+            <Dialogs desk={desk} workspace={workspace} />
+        </div>
+    )
+}
+
+/** What is open over the page. */
+function Dialogs({ desk, workspace }: { desk: Desk; workspace: Workspace }) {
+    useStore(desk)
+    const { editing, chain, menu } = desk
+
+    return (
+        <>
+            {menu !== null && (
+                <ActionMenu menu={menu} onClose={() => desk.closeMenu()} />
+            )}
+            {editing !== null && (
+                <OrderEditor
+                    order={editing}
+                    desk={desk}
+                    onChange={change => {
+                        desk.edit(null)
+                        desk.trader.modify(editing, change)
+                    }}
+                    onClose={() => desk.edit(null)}
+                />
+            )}
+            {chain !== null && (
+                <ChainDialog
+                    chain={chain}
+                    quote={workspace.quote}
+                    onPick={(contract, side, price) => {
+                        desk.closeChain()
+                        desk.ticket.pick(contract, side, price)
+                    }}
+                    onClose={() => desk.closeChain()}
+                />
+            )}
+            <ConfirmDialog confirmation={desk.confirmation} />
+        </>
+    )
+}
+
+/** The page before the accounts are read, or with why they could not be. */
+export const WaitingPage = ({ problem }: { problem: Problem | null }) => (
+    <div className={styles.page}>
+        <header>
+            <HeaderRow>
+                <Brand />
+                <div className={styles.end}>
+                    <SignOutButton />
+                </div>
+                <StatusLight
+                    {...(problem === null
+                        ? { text: 'Connecting', kind: 'wait' }
+                        : { text: 'No data', kind: '' })}
+                />
+            </HeaderRow>
+        </header>
+        <main>
+            {problem !== null && (
+                <ProblemText
+                    problem={problem}
+                    onRetry={() => location.reload()}
+                />
+            )}
+        </main>
+    </div>
+)

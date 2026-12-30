@@ -1,7 +1,11 @@
 # TradersPost chart demo
 
-A trading chart with live candles, your positions and orders on it, and an order form. Built with the
-[TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own trading app from it.
+**One trading app for every broker TradersPost supports.** A chart with live candles, your positions and orders on it, and an order form. Built
+with React and the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own
+trading app from it.
+
+**Works with** Alpaca · Interactive Brokers · Robinhood · TradeStation · tastytrade · Tradovate · Coinbase · Webull · Kraken · E\*TRADE ·
+NinjaTrader · Tradier · Public.com · ProjectX · OANDA · Binance · Bybit · Crypto.com · [all of them](https://traderspost.io/connections)
 
 [![CI](https://github.com/TradersPost/traderspost-chart-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/TradersPost/traderspost-chart-demo/actions/workflows/ci.yml)
 
@@ -10,7 +14,7 @@ A trading chart with live candles, your positions and orders on it, and an order
 > **A demo, not trading advice.** It can place real orders if you allow live trading. Try it with a paper account, read the code before you
 > trust it with money, and use it at your own risk.
 
-[Try it](#try-it-in-a-minute) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
+[Try it](#try-it-in-a-minute) · [Your broker](#it-works-with-your-broker) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
 [Make it yours](#make-it-yours) · [The SDK in it](#what-it-shows-of-the-sdk) · [How it works](#how-it-works) ·
 [When something is off](#when-something-is-off)
 
@@ -33,6 +37,28 @@ Then try this:
 2. Drag the take profit or stop loss on the chart to another price, or cancel it with its ×.
 3. Search for `AAPL` and choose **Options** to pick a contract by its bid or ask.
 4. Scroll the chart back in time: older candles load as you go.
+
+## It works with your broker
+
+You connect your brokers [in TradersPost](https://app.traderspost.io/app/trading/brokers/choose), and all their accounts are in the menu of the
+app. The code is the same for each: there is one API to learn, and no broker to integrate.
+
+The app asks the API what each broker takes, and offers that:
+
+```ts
+const can = await client.brokers.getCapabilities({
+    id: brokerId,
+    assetClass: 'us_equity',
+})
+
+can.supportedOrderTypes // ['market', 'limit', 'stop', …]
+can.bracketOrdersEnabled // Whether an order can have a take profit and a stop loss.
+```
+
+So the order form differs by broker: one has trailing stops, another has options, a third has neither. When a broker shares no market data, the
+chart has that of TradersPost for stocks, crypto and forex. A broker that TradersPost adds later works without a change here.
+
+The names of brokers belong to their owners. They are here for what TradersPost connects to, and mean no partnership or endorsement.
 
 ## Use it with your TradersPost account
 
@@ -104,18 +130,23 @@ To put it online:
 
 ## Find your way in the code
 
-It is plain TypeScript with [Vite](https://vite.dev), without a framework.
+It is TypeScript with [React](https://react.dev) and [Vite](https://vite.dev). React draws the page (`.tsx`), and everything else is plain
+TypeScript (`.ts`) that knows nothing of it. So you can take `src/traderspost/` and the chart along to Vue, Svelte or no framework at all. The two
+meet in one small hook, [`useStore`](src/ui/use-store.ts).
 
-| Folder                                | What is in it                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| [`src/traderspost/`](src/traderspost) | All use of the API: sign-in, client, streams, candles, orders, positions |
-| [`src/chart/`](src/chart)             | The chart, where its candles come from, and the price in the header      |
-| [`src/trades/`](src/trades)           | Positions, orders and fills drawn on the chart                           |
-| [`src/desk/`](src/desk)               | The lists, the order form, the option chain and the reviews              |
-| [`src/symbols/`](src/symbols)         | The symbol search                                                        |
-| [`src/welcome/`](src/welcome)         | The 3D scene behind the sign-in                                          |
-| [`mock/`](mock)                       | A stand-in for the API with invented data, for the demo and the tests    |
-| [`test/`](test), [`e2e/`](e2e)        | Unit tests, and tests of the built app in a browser                      |
+| Folder                                 | What is in it                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| [`src/traderspost/`](src/traderspost)  | All use of the API: sign-in, client, streams, candles, orders, positions |
+| [`src/chart/`](src/chart)              | The chart, where its candles come from, and the price in the header      |
+| [`src/trades/`](src/trades)            | Positions, orders and fills drawn on the chart                           |
+| [`src/desk/`](src/desk)                | The lists, the order form, the option chain and the reviews              |
+| [`src/symbols/`](src/symbols)          | The symbol search                                                        |
+| [`src/welcome/`](src/welcome)          | The sign-in and the 3D scene behind it                                   |
+| [`src/page/`](src/page)                | The page and its header                                                  |
+| [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, `useStore`                   |
+| [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                                 |
+| [`mock/`](mock)                        | A stand-in for the API with invented data, for the demo and the tests    |
+| [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                      |
 
 | Command            | What it does                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------- |

@@ -16,6 +16,11 @@
             "arrowParentheses": "asNeeded"
         }
     },
+    "css": {
+        "parser": {
+            "cssModules": true
+        }
+    },
     "linter": {
         "enabled": true,
         "rules": {
@@ -35,17 +40,5 @@
                 "organizeImports": "on"
             }
         }
-    },
-    "overrides": [
-        {
-            "includes": ["index.html"],
-            "linter": {
-                "rules": {
-                    "a11y": {
-                        "useHeadingContent": "off"
-                    }
-                }
-            }
-        }
-    ]
+    }
 }

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vitest/config'
 
@@ -17,15 +18,26 @@ export function sourcesOf(api: string): string {
         .join(' ')
 }
 
-export default defineConfig(({ mode }) => {
+/** While developing, React's plugin has a script in the page itself. This lets that one in, and the built app has neither. */
+const DEV_NONCE = 'dev'
+
+export default defineConfig(({ mode, command }) => {
     const { VITE_TRADERSPOST_API: api = '' } = loadEnv(mode, process.cwd())
+    const isDev = command === 'serve'
 
     return {
+        ...(isDev ? { html: { cspNonce: DEV_NONCE } } : {}),
         plugins: [
+            react(),
             {
                 name: 'content-security-policy',
                 transformIndexHtml: html =>
-                    html.replace('%API_SOURCES%', sourcesOf(api)),
+                    html
+                        .replace('%API_SOURCES%', sourcesOf(api))
+                        .replace(
+                            ' %DEV_SCRIPTS%',
+                            isDev ? ` 'nonce-${DEV_NONCE}'` : '',
+                        ),
             },
             {
                 name: 'notice',
@@ -50,6 +62,6 @@ export default defineConfig(({ mode }) => {
             assetsInlineLimit: 0,
             chunkSizeWarningLimit: 2_000,
         },
-        test: { include: ['test/**/*.test.ts'] },
+        test: { include: ['test/**/*.test.{ts,tsx}'] },
     }
 })

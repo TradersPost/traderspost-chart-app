@@ -1,5 +1,5 @@
 import type { Order } from '@traderspost/sdk'
-import type { Draft, DraftPrice } from '../desk/ticket.ts'
+import type { Draft, DraftPrice } from '../desk/order-rules.ts'
 import { amountText, capitalized, moneyText, priceText } from '../format.ts'
 import type { HeldPosition } from '../traderspost/book.ts'
 import type { EditableField } from '../traderspost/capabilities.ts'

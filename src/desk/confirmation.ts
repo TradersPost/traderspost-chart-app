@@ -1,8 +1,9 @@
-import { byId, el } from '../dom.ts'
+import type { Order } from '@traderspost/sdk'
 import type { Account } from '../traderspost/accounts.ts'
-import type { AccountBook } from '../traderspost/book.ts'
+import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import { mayHaveBeenSent, messageOf } from '../traderspost/errors.ts'
-import { MODE_NAMES, type Parts, type Row } from './text.ts'
+import { Store } from '../traderspost/store.ts'
+import type { Notice } from './notice.ts'
 
 /** A number to decide by. `note` is what it comes to, colored by `way`. */
 export interface Figure {
@@ -12,18 +13,31 @@ export interface Figure {
     way?: string
 }
 
+/** A detail by its name. With `before` it is a change. */
+export interface Detail {
+    name: string
+    value: string
+    before?: string
+}
+
+/** One of several orders or positions. */
+export interface Listed {
+    one: Order | HeldPosition
+    about?: string
+    profit?: number | null
+}
+
 /** What would happen, as a dry run told it. */
 export interface Preview {
     /** What it is about. */
-    head?: Parts | null
+    head?: Order | HeldPosition | null
     /** The rest of it, in a line. */
     about?: string
     /** What matters most, large. */
-    figures?: (Figure | null)[]
-    /** Its details by name. */
-    rows?: Row[]
+    figures?: Figure[]
+    details?: Detail[]
     /** The orders or positions, when there are several. */
-    list?: Parts[]
+    list?: Listed[]
     warnings?: string[]
     /** Why it cannot be sent. */
     blocked?: string[]
@@ -45,228 +59,151 @@ export interface Question {
     onEnd?: (() => void) | undefined
 }
 
-type Note = [kind: string, title: string, texts: string[]]
+export interface Note {
+    kind: 'stop' | 'warn'
+    title: string
+    texts: string[]
+}
+
+/** A question on its way: it is checked, can be sent once, and then there may be something to read before it goes. */
+export interface Asked extends Question {
+    account: Account
+    step: 'checking' | 'ready' | 'sending' | 'over'
+    found: Preview | null
+    notes: Note[]
+}
 
 /** Asks before anything is sent. Each question is sent once at most: after a failure it has to be asked again. */
-export class Confirmation {
-    dialog = byId<HTMLDialogElement>('confirm')
-    book: AccountBook
-    asked: Pick<Question, 'send'> | undefined
-    isSending = false
+export class Confirmation extends Store {
+    asked: Asked | null = null
+    #book: AccountBook
+    #notice: Notice
 
-    constructor(book: AccountBook) {
-        this.book = book
-        byId('confirm-no').addEventListener('click', () => this.dialog.close())
-        byId('confirm-yes').addEventListener('click', () => this.send())
-        // While it is sent the answer has to be waited for.
-        this.dialog.addEventListener('cancel', event => {
-            if (this.isSending) {
-                event.preventDefault()
-            }
-        })
+    constructor(book: AccountBook, notice: Notice) {
+        super()
+        this.#book = book
+        this.#notice = notice
     }
 
-    async ask(
-        account: Account,
-        { title, preview, send, onEnd = () => {} }: Question,
-    ): Promise<void> {
-        const asked = { send }
+    #tell(asked: Asked, change: Partial<Asked>): void {
+        Object.assign(asked, change)
+        this.changed()
+    }
+
+    async ask(account: Account, question: Question): Promise<void> {
+        this.close()
+        if (this.asked !== null) {
+            // The answer to the one before is still on its way.
+            question.onEnd?.()
+
+            return
+        }
+        const asked: Asked = {
+            ...question,
+            account,
+            step: 'checking',
+            found: null,
+            notes: [],
+        }
         this.asked = asked
-        this.dialog.addEventListener('close', onEnd, { once: true })
-        this.isSending = false
-        byId('confirm-yes').removeAttribute('aria-busy')
-        this.dialog.dataset.tone = ''
-        byId('confirm-title').textContent = title
-        byId('confirm-account').textContent = account.label
-        byId('confirm-mode').textContent = MODE_NAMES[account.mode] ?? ''
-        byId('confirm-mode').dataset.mode = account.mode
-        byId('confirm-real').hidden = true
-        byId('confirm-body').replaceChildren(
-            el('p', {
-                className: 'busy',
-                textContent: 'Checking with the broker',
-            }),
-        )
-        byId('confirm-notes').replaceChildren()
-        byId('confirm-yes').hidden = true
-        byId<HTMLButtonElement>('confirm-no').disabled = false
-        byId('confirm-no').textContent = 'Go back'
-        this.dialog.showModal()
+        this.changed()
         try {
-            const found = await preview()
-            if (asked !== this.asked || !this.dialog.open) {
-                return
-            }
-            const { warnings = [], blocked = [], action, tone } = found
-            const isBlocked = blocked.length > 0
-            this.show(found)
-            this.note(
-                ['stop', 'This cannot be sent', blocked],
-                ['warn', 'Before you send it', warnings],
-            )
-            byId('confirm-real').hidden = isBlocked || account.mode !== 'live'
-            byId('confirm-yes').textContent = action
-            byId('confirm-yes').dataset.tone = tone
-            this.dialog.dataset.tone = isBlocked ? '' : tone
-            byId<HTMLButtonElement>('confirm-yes').disabled = false
-            byId('confirm-yes').hidden = isBlocked
-            byId('confirm-no').textContent = isBlocked ? 'Close' : 'Go back'
+            const found = await question.preview()
+            const { warnings = [], blocked = [] } = found
+            this.#tell(asked, {
+                step: blocked.length > 0 ? 'over' : 'ready',
+                found,
+                notes: [
+                    {
+                        kind: 'stop' as const,
+                        title: 'This cannot be sent',
+                        texts: blocked,
+                    },
+                    {
+                        kind: 'warn' as const,
+                        title: 'Before you send it',
+                        texts: warnings,
+                    },
+                ].filter(({ texts }) => texts.length > 0),
+            })
         } catch (error) {
-            if (asked === this.asked) {
-                byId('confirm-body').replaceChildren()
-                byId('confirm-no').textContent = 'Close'
-                this.note([
-                    'stop',
-                    'This could not be checked',
-                    [messageOf(error), 'Nothing was sent.'],
-                ])
-            }
+            this.#tell(asked, {
+                step: 'over',
+                notes: [
+                    {
+                        kind: 'stop',
+                        title: 'This could not be checked',
+                        texts: [messageOf(error), 'Nothing was sent.'],
+                    },
+                ],
+            })
         }
     }
 
-    show({
-        head = null,
-        about = '',
-        figures = [],
-        rows = [],
-        list = [],
-    }: Preview): void {
-        const shown = figures.filter(figure => figure !== null)
-        byId('confirm-body').replaceChildren(
-            ...[
-                head === null ? null : el('p', { className: 'head' }, ...head),
-                about === ''
-                    ? null
-                    : el('p', { className: 'about', textContent: about }),
-                shown.length === 0
-                    ? null
-                    : el(
-                          'dl',
-                          { className: 'figures' },
-                          ...shown.map(({ name, value, note = '', way = '' }) =>
-                              el(
-                                  'div',
-                                  {},
-                                  el('dt', { textContent: name }),
-                                  el('dd', {
-                                      textContent: value,
-                                      data: { way: note === '' ? way : '' },
-                                  }),
-                                  note === ''
-                                      ? null
-                                      : el('dd', {
-                                            className: 'note-of',
-                                            textContent: note,
-                                            data: { way },
-                                        }),
-                              ),
-                          ),
-                      ),
-                rows.length === 0
-                    ? null
-                    : el(
-                          'dl',
-                          { className: 'rows' },
-                          ...rows
-                              .filter(row => row !== null)
-                              .map(([name, ...value]) =>
-                                  el(
-                                      'div',
-                                      {},
-                                      el('dt', { textContent: name }),
-                                      el('dd', {}, ...value),
-                                  ),
-                              ),
-                      ),
-                list.length === 0
-                    ? null
-                    : el(
-                          'ul',
-                          {},
-                          ...list.map(parts => el('li', {}, ...parts)),
-                      ),
-            ].filter(part => part !== null),
-        )
-    }
-
-    /** One without texts is left out. */
-    note(...notes: Note[]): void {
-        byId('confirm-notes').replaceChildren(
-            ...notes
-                .filter(([, , texts]) => texts.length > 0)
-                .map(([kind, title, texts]) =>
-                    el(
-                        'div',
-                        { className: 'note', data: { kind } },
-                        el('strong', { textContent: title }),
-                        ...texts.map(textContent => el('p', { textContent })),
-                    ),
-                ),
-        )
-    }
-
-    /** It is over, and there is something to read before the dialog goes. */
-    settle(...note: Note): void {
-        this.isSending = false
-        byId('confirm-real').hidden = true
-        byId('confirm-yes').hidden = true
-        byId<HTMLButtonElement>('confirm-no').disabled = false
-        byId('confirm-no').textContent = 'Close'
-        this.note(note)
-        byId('confirm-no').focus()
-        this.book.load()
+    /** While it is sent the answer has to be waited for. */
+    close(): void {
+        const { asked } = this
+        if (asked === null || asked.step === 'sending') {
+            return
+        }
+        this.asked = null
+        asked.onEnd?.()
+        this.changed()
     }
 
     async send(): Promise<void> {
-        if (this.asked === undefined) {
+        const { asked } = this
+        // Only what was checked and shown is sent, and only once.
+        if (asked?.step !== 'ready') {
             return
         }
-        const { send } = this.asked
-        this.isSending = true
-        byId<HTMLButtonElement>('confirm-yes').disabled = true
-        byId<HTMLButtonElement>('confirm-no').disabled = true
-        byId('confirm-yes').textContent = 'Sending'
-        byId('confirm-yes').setAttribute('aria-busy', 'true')
+        this.#tell(asked, { step: 'sending' })
         try {
-            const told = await send()
+            const told = await asked.send()
             const { done, problems } =
                 typeof told === 'string' ? { done: told, problems: [] } : told
             if (problems.length > 0) {
-                byId('confirm-body').replaceChildren()
-                this.settle('warn', 'Not everything went through', [
-                    done,
-                    ...problems,
-                ])
+                this.#tell(asked, { found: null })
+                this.#settle(asked, {
+                    kind: 'warn',
+                    title: 'Not everything went through',
+                    texts: [done, ...problems],
+                })
 
                 return
             }
-            this.isSending = false
-            this.dialog.close()
-            tell(done)
-            if (this.book.link !== 'live') {
-                this.book.load()
+            this.#tell(asked, { step: 'over' })
+            this.close()
+            this.#notice.say(done)
+            if (this.#book.link !== 'live') {
+                this.#book.load()
             }
         } catch (error) {
-            if (mayHaveBeenSent(error)) {
-                this.settle('warn', 'It is not clear if this went through', [
-                    messageOf(error),
-                    'The broker may have received it. Check your orders and positions before you try again.',
-                ])
-            } else {
-                this.settle('stop', 'This was not accepted', [messageOf(error)])
-            }
+            this.#settle(
+                asked,
+                mayHaveBeenSent(error)
+                    ? {
+                          kind: 'warn',
+                          title: 'It is not clear if this went through',
+                          texts: [
+                              messageOf(error),
+                              'The broker may have received it. Check your orders and positions before you try again.',
+                          ],
+                      }
+                    : {
+                          kind: 'stop',
+                          title: 'This was not accepted',
+                          texts: [messageOf(error)],
+                      },
+            )
         }
     }
-}
 
-/** Says what was done, for a while. */
-export let quiet: ReturnType<typeof setTimeout> | undefined
-export function tell(text: string): void {
-    byId('notice').textContent = text
-    clearTimeout(quiet)
-    quiet = setTimeout(() => {
-        byId('notice').textContent = ''
-    }, 10_000)
+    /** It is over, and there is something to read before it goes. */
+    #settle(asked: Asked, note: Note): void {
+        this.#tell(asked, { step: 'over', notes: [note] })
+        this.#book.load()
+    }
 }
 
 /** The outcome of a call for several, of which some can have failed. */

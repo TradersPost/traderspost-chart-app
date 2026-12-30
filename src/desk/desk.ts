@@ -1,68 +1,121 @@
-// The account's positions and orders under the chart, the order form beside it, and the one way anything is sent: a confirmation.
+// What can be done with the account: its orders and positions, the order form, and the one way anything is sent, a confirmation.
 import type { Order } from '@traderspost/sdk'
-import type { Instrument } from '../traderspost/accounts.ts'
+import type { Market } from '../chart/market.ts'
+import type { Quote } from '../chart/quote.ts'
 import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import {
     Capabilities,
     type EditableField,
-    type OrderChange,
 } from '../traderspost/capabilities.ts'
-import { BalanceStrip } from './balance-strip.ts'
-import { BookTable } from './book-table.ts'
-import type { MenuAction, Place } from './menus.ts'
-import { OrderEditor } from './order-editor.ts'
+import type { LiveStream } from '../traderspost/live.ts'
+import { isWorking } from '../traderspost/orders.ts'
+import { Store } from '../traderspost/store.ts'
+import { minMoveOf } from '../trades/steps.ts'
+import { OptionChain } from './chain.ts'
+import { Confirmation } from './confirmation.ts'
+import { type Menu, type Place, positionMenu, priceMenu } from './menus.ts'
+import { Notice } from './notice.ts'
 import { PositionActions } from './position-actions.ts'
-import { Ticket, type TicketOptions } from './ticket.ts'
+import { Ticket } from './ticket.ts'
 import { Trader } from './trader.ts'
 
-export interface Desk {
-    ticket: Ticket
-    canEdit: (order: Order, field: EditableField) => boolean
-    actionsOf: (position: HeldPosition) => MenuAction[]
-    edit: (order: Order) => void
-    /** Asks to cancel an order or to close a position. */
-    exit: (what: { order: Order } | { position: HeldPosition }) => void
-    modify: (order: Order, change: OrderChange, onEnd: () => void) => void
-}
+export class Desk extends Store {
+    readonly book: AccountBook
+    readonly capabilities: Capabilities
+    readonly confirmation: Confirmation
+    readonly notice = new Notice()
+    readonly trader: Trader
+    readonly actions: PositionActions
+    readonly ticket: Ticket
+    /** What is open over the page. */
+    editing: Order | null = null
+    chain: OptionChain | null = null
+    menu: Menu | null = null
+    #stream: LiveStream
+    #market: Market
 
-export function openDesk(
-    book: AccountBook,
-    {
-        chart,
-        minMove,
-        onMore,
-        ...forTicket
-    }: TicketOptions & {
-        /** Shows another symbol. */
-        chart: (ticker: Instrument) => void
-        /** The step the prices of an order go in. */
-        minMove: (order: Order) => number
-        /** Offers what else can be done with a position. */
-        onMore: (position: HeldPosition, at: Place) => void
-    },
-): Desk {
-    const trader = new Trader(book)
-    const capabilities = new Capabilities(() => book.changed())
-    const editor = new OrderEditor(book, capabilities, trader)
-    const actions = new PositionActions(book, trader, capabilities, minMove)
-    new BookTable(book, trader, chart, {
-        capabilities,
-        editor,
-        actions,
-        onMore,
-    })
-    new BalanceStrip(book)
+    constructor(
+        stream: LiveStream,
+        market: Market,
+        quote: Quote,
+        book: AccountBook,
+    ) {
+        super()
+        this.#stream = stream
+        this.#market = market
+        this.book = book
+        this.capabilities = new Capabilities(() => book.changed())
+        this.confirmation = new Confirmation(book, this.notice)
+        this.trader = new Trader(book, this.confirmation)
+        this.actions = new PositionActions(
+            book,
+            this.trader,
+            this.capabilities,
+            order => minMoveOf(market, quote, book, order),
+        )
+        this.ticket = new Ticket({
+            market,
+            quote,
+            book,
+            trader: this.trader,
+            capabilities: this.capabilities,
+        })
+        book.onChange(() => this.#readCapabilities())
+    }
 
-    return {
-        ticket: new Ticket(book, trader, capabilities, forTicket),
-        canEdit: (order, field) =>
-            capabilities.editable(book.account, order).includes(field),
-        actionsOf: position => actions.of(position),
-        edit: order => editor.open(order),
-        exit: what =>
-            'order' in what
-                ? trader.cancel(what.order)
-                : trader.close(what.position),
-        modify: (order, change, onEnd) => trader.modify(order, change, onEnd),
+    /** What the broker takes for all that is in the account, as its orders and positions show what can be done with them. */
+    #readCapabilities(): void {
+        const { account, positions, orders } = this.book
+        const classes = new Set([
+            ...[...positions.values()].map(({ assetClass }) => assetClass),
+            ...[...orders.values()]
+                .filter(isWorking)
+                .map(({ assetClass }) => assetClass),
+        ])
+        for (const assetClass of classes) {
+            if (this.capabilities.known(account, assetClass) === null) {
+                this.capabilities.of(account, assetClass).catch(console.error)
+            }
+        }
+    }
+
+    canEdit(order: Order, field: EditableField): boolean {
+        return this.capabilities
+            .editable(this.book.account, order)
+            .includes(field)
+    }
+
+    edit(order: Order | null): void {
+        this.editing = order
+        this.changed()
+    }
+
+    openChain(): void {
+        const { account, ticker } = this.#market
+        this.chain = new OptionChain(this.#stream, account, ticker)
+        this.changed()
+    }
+
+    closeChain(): void {
+        this.chain = null
+        this.changed()
+    }
+
+    offerOrders(price: number, at: Place): void {
+        this.#show(priceMenu(this.ticket, price, at))
+    }
+
+    offerActions(position: HeldPosition, at: Place): void {
+        this.#show(positionMenu(position, this.actions.of(position), at))
+    }
+
+    #show(menu: Menu): void {
+        this.menu = menu.actions.length > 0 ? menu : null
+        this.changed()
+    }
+
+    closeMenu(): void {
+        this.menu = null
+        this.changed()
     }
 }
