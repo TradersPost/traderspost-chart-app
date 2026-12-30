@@ -1,5 +1,6 @@
 // What is shown once after a sign-in. The other tests ask for less motion, and so never see it.
 import { expect, type Page, test } from '@playwright/test'
+import { TRADOVATE } from '../mock/brokers.ts'
 
 test.use({ contextOptions: { reducedMotion: 'no-preference' } })
 
@@ -14,10 +15,19 @@ async function signIn(page: Page): Promise<void> {
 test('shows the brokers, then the chart, and nothing on a reload', async ({
     page,
 }) => {
+    // One broker answers late, so that the scene waits for as long as this looks at the others.
+    let answer = () => {}
+    const isSeen = new Promise<void>(resolve => {
+        answer = resolve
+    })
+    await page.route(`**/v1/brokers/${TRADOVATE.id}/capabilities*`, route =>
+        isSeen.then(() => route.continue()),
+    )
     await signIn(page)
     await expect(
         page.getByRole('listitem').filter({ hasText: 'Alpaca' }),
     ).toContainText('Connected')
+    answer()
     await expect(scene(page)).toBeHidden()
     await expect(page.locator('#status')).toHaveText('Live')
 
