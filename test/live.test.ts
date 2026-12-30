@@ -9,6 +9,7 @@ const { sdk } = vi.hoisted(() => ({
         say: (_event: unknown) => {},
         resync: vi.fn(),
         unsubscribe: vi.fn(),
+        subscribe: vi.fn(),
     },
 }))
 vi.mock('../src/traderspost/client.ts', () => ({
@@ -17,7 +18,11 @@ vi.mock('../src/traderspost/client.ts', () => ({
             on: (_type: string, listener: (event: unknown) => void) => {
                 sdk.say = listener
             },
-            subscribe: () => ({ id: 1, unsubscribe: sdk.unsubscribe }),
+            subscribe: (request: unknown) => {
+                sdk.subscribe(request)
+
+                return { id: 1, unsubscribe: sdk.unsubscribe }
+            },
             resync: sdk.resync,
             start: () => new Promise(() => {}),
         }),
@@ -100,4 +105,24 @@ test('a connection that is lost and back starts to count anew', () => {
     say({ type: 'order', seq: 90, order: {} })
 
     expect(on.missed).not.toHaveBeenCalled()
+})
+
+test('a broker that streams no quotes leaves them to TradersPost', () => {
+    const onQuote = vi.fn()
+    new LiveStream().quotes('one', ['ESH2027'], onQuote)
+
+    expect(sdk.subscribe).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+            sources: ['traderspost'],
+            symbols: ['ESH2027'],
+        }),
+    )
+    const data = { symbol: 'ESH2027', last: '7469' }
+    sdk.say({
+        endpoint: 'market',
+        type: 'quote',
+        source: { source: 'traderspost' },
+        data,
+    })
+    expect(onQuote).toHaveBeenCalledWith(data)
 })

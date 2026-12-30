@@ -56,11 +56,6 @@ export class Workspace {
             onCreated: chart => this.overlay.addTo(chart),
             // A price of the symbol before means nothing here.
             onSwitch: () => this.overlay.untap(),
-            onBar: ({ close }) => {
-                if (!stream.quoting.has(market.account.id ?? '')) {
-                    this.book.priced(market.ticker.symbol, close)
-                }
-            },
         })
         followQuotes(stream, this.book)
         this.#show()

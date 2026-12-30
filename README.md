@@ -221,12 +221,15 @@ the broker, the app says to check first.
 **Positions and orders** are read once and then kept by the stream. They are read again after the stream was away or skipped a change, and
 positions also when it told only a part of what changed.
 
-**Balances** are in no stream. They are read once, move with the prices of the open positions, and are read again after an order or position
-changed.
+**Prices** come from the stream: those of the option chain, and those that profit and loss are worked out from in the app.
+
+**Balances** are in no stream, on purpose: the app moves them with the prices of the open positions. They are read once, and again after an
+order or position changed.
 
 **Market data** is that of the account's broker. When it has none or does not answer, the chart shows that of TradersPost, and always says
 whose it is. TradersPost has candles of stocks, crypto and forex, and none of futures yet: a chart of a future needs an account at a broker
-that shares them, as TradeStation does. The demo with invented accounts has them all. Only when a broker has history but no live candles,
+that shares them, as TradeStation does. The live quotes of TradersPost do have futures and options:
+they price the positions and the option chain of an account whose broker streams none, as Tradovate. The demo with invented accounts has them all. Only when a broker has history but no live candles,
 the newest are read every 5 seconds.
 
 ## Good to know

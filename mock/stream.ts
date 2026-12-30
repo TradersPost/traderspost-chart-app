@@ -148,7 +148,7 @@ export class MockStreams {
                 platform_broker_slug: slug,
                 channels: channelsOf(slug),
             })),
-            sources: [{ source: 'traderspost', channels: ['bars'] }],
+            sources: [{ source: 'traderspost', channels: ['bars', 'quotes'] }],
         })
     }
 
@@ -208,6 +208,8 @@ export class MockStreams {
             sources: subscription.sources.map(source => ({ source, state })),
         })
         this.#snapshot(client, subscription, 'subscribe')
+        // The first prices come at once.
+        this.#market(client, subscription)
     }
 
     /** All orders and positions of the accounts of a subscription. */

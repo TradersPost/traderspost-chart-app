@@ -12,10 +12,9 @@ import { messageOf } from '../traderspost/errors.ts'
 import type { LiveStream } from '../traderspost/live.ts'
 import { Store } from '../traderspost/store.ts'
 
-/** Strikes nearest the price: the first look is one read of quotes, as the API quotes 25 symbols at once. */
+/** Strikes nearest the price. A stream may follow 100 symbols, and each strike has a call and a put. */
 const FEW = 12
 const MANY = 36
-const QUOTES_AT_ONCE = 25
 
 /** The contracts at one strike. */
 export interface StrikeRow {
@@ -183,31 +182,9 @@ export class OptionChain extends Store {
             this.#stop = this.#stream.quotes(this.account.id, symbols, quote =>
                 this.prices.quoted([quote]),
             )
-            await this.#quote(symbols, mine)
         } catch (error) {
             if (mine === this.#asked) {
                 this.#say(messageOf(error))
-            }
-        }
-    }
-
-    /** The quotes now: the stream only tells of the next change. */
-    async #quote(symbols: string[], mine: number): Promise<void> {
-        for (let i = 0; i < symbols.length; i += QUOTES_AT_ONCE) {
-            try {
-                const { data } = await traderspost.quotes.list({
-                    id: idOf(this.account),
-                    symbols: symbols.slice(i, i + QUOTES_AT_ONCE).join(),
-                })
-                if (mine !== this.#asked) {
-                    return
-                }
-                this.prices.quoted(data)
-            } catch (error) {
-                // A contract can be picked without its price.
-                console.error(error)
-
-                return
             }
         }
     }

@@ -1,6 +1,6 @@
 // The chart itself: Vela with the bars of what is in `market`, another feed when the first one fails, and the tries after that.
 import { createTheme, Vela } from '@luxalgo/vela'
-import { type ChartBar, PAGE_BARS } from '../traderspost/bars.ts'
+import { PAGE_BARS } from '../traderspost/bars.ts'
 import { isAwayNow } from '../traderspost/errors.ts'
 import type { LiveStream } from '../traderspost/live.ts'
 import type { Market } from './market.ts'
@@ -23,8 +23,6 @@ interface ChartViewOptions {
     onCreated: (chart: Vela) => void
     /** Something else is about to be charted. */
     onSwitch: () => void
-    /** A bar of the charted symbol came or changed. */
-    onBar: (bar: ChartBar) => void
 }
 
 export class ChartView {
@@ -151,7 +149,6 @@ export class ChartView {
             onBar: bar => {
                 if (isShown()) {
                     quote.traded(bar)
-                    this.#on.onBar(bar)
                 }
             },
             onLink: link => status.set({ link }),

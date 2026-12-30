@@ -41,8 +41,8 @@ interface Wanted {
 export class LiveStream {
     /** The accounts whose broker streams each kind of data. */
     charting = new Set<string>()
-    quoting = new Set<string>()
     trading = new Set<string>()
+    #quoting = new Set<string>()
     #stream: Stream | null = null
     #wanted = new Set<Wanted>()
     #isElsewhere = false
@@ -57,8 +57,8 @@ export class LiveStream {
                     .map(({ connectionAccountId }) => connectionAccountId),
             )
         this.charting = with_('bars')
-        this.quoting = with_('quotes')
         this.trading = with_('orders')
+        this.#quoting = with_('quotes')
     }
 
     /** The live bars of a symbol. Gives how to stop. */
@@ -102,26 +102,28 @@ export class LiveStream {
         })
     }
 
-    /** The live quotes of an account's broker, as far as it has them. Gives how to stop. */
+    /**
+     * The live quotes for an account: of its broker, or of TradersPost when the broker streams none, as Tradovate does not. The last quote of
+     * each symbol comes first, so there is nothing to read before. Gives how to stop.
+     */
     quotes(
         account: string | undefined,
         symbols: string[],
         onQuote: (quote: Quote) => void,
     ): () => void {
-        if (
-            account === undefined ||
-            !this.quoting.has(account) ||
-            symbols.length === 0
-        ) {
+        if (symbols.length === 0) {
             return () => {}
         }
+        const isOfBroker = account !== undefined && this.#quoting.has(account)
 
         return this.#want({
             endpoint: 'market',
-            account,
+            account: isOfBroker ? account : undefined,
             request: {
                 channels: ['quotes'],
-                accounts: [account],
+                ...(isOfBroker
+                    ? { accounts: [account] }
+                    : { sources: ['traderspost'] }),
                 symbols,
                 minIntervalMs: 500,
             },
