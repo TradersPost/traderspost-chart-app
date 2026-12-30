@@ -1,7 +1,8 @@
 // The sign-in of this tab: finishing it when the person comes back from TradersPost, and leaving again.
+
+import { messageOf } from '@traderspost/accounts'
 import { OAuthError } from '@traderspost/sdk'
 import { API } from '../config.ts'
-import { messageOf } from './errors.ts'
 import { Session } from './session.ts'
 
 /** How long a page that was reloaded has to let go of the sign-in. */

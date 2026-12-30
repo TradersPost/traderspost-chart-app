@@ -1,6 +1,6 @@
+import type { OrderChange } from '@traderspost/accounts'
 import type { Order } from '@traderspost/sdk'
 import { type SubmitEvent, useEffect, useRef, useState } from 'react'
-import type { OrderChange } from '../traderspost/capabilities.ts'
 import { AccountLine } from '../ui/AccountLine.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
 import { NumberField, SelectField } from '../ui/Field.tsx'

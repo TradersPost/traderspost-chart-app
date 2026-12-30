@@ -1,19 +1,22 @@
 // All there is to know of one symbol: what it is, its prices as they move, and its last year.
-import type { Quote, Ticker } from '@traderspost/sdk'
-import { marketNow } from '../chart/market-hours.ts'
-import { changeOf } from '../chart/quote.ts'
+
 import {
     type Account,
+    barOf,
+    barsOf,
+    type ChartBar,
     type Instrument,
     isSameInstrument,
+    type LiveStream,
+    listedAs,
     OWN_CLASSES,
-} from '../traderspost/accounts.ts'
-import { barOf, barsOf, type ChartBar } from '../traderspost/bars.ts'
-import type { LiveStream } from '../traderspost/live.ts'
-import { priceIn } from '../traderspost/quotes.ts'
-import { Store } from '../traderspost/store.ts'
+    priceIn,
+    Store,
+} from '@traderspost/accounts'
+import { changeOf, marketNow } from '@traderspost/chart'
+import type { Quote, Ticker } from '@traderspost/sdk'
+import { traderspost } from '../traderspost/client.ts'
 import { optionOf } from './search.ts'
-import { listedAs } from './ticker.ts'
 
 const YEAR_MS = 365 * 86_400_000
 /** One for each day of a year and the day before it, for a market that never closes. */
@@ -99,11 +102,9 @@ export class SymbolDetails extends Store {
 
     /** The price now, or the newest close while there is no quote. */
     get price(): number | null {
-        const { last = null, mark = null, bid = null, ask = null } = this.quote
+        const { last = null } = this.quote
 
-        return (
-            priceIn({ last, mark, bid, ask }) ?? this.days.at(-1)?.close ?? null
-        )
+        return priceIn({ last }) ?? this.days.at(-1)?.close ?? null
     }
 
     get change(): ReturnType<typeof changeOf> | null {
@@ -144,7 +145,7 @@ export class SymbolDetails extends Store {
 
     async #readTicker(): Promise<void> {
         try {
-            this.ticker = await listedAs(this)
+            this.ticker = await listedAs(traderspost, this)
         } catch (error) {
             console.error(error)
         }
@@ -168,7 +169,7 @@ export class SymbolDetails extends Store {
             : [first]
         for (const feed of feeds) {
             try {
-                const { data } = await barsOf(feed, {
+                const { data } = await barsOf(traderspost, feed, {
                     symbol,
                     assetClass,
                     timeframe: '1d',

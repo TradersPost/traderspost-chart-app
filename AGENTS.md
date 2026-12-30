@@ -7,6 +7,16 @@ For AI coding tools and for people. This app places real orders when its user al
 A trading chart in the browser, for every broker TradersPost supports: TypeScript, React and Vite, with no server of its own. It calls the
 TradersPost API with [`@traderspost/sdk`](https://www.npmjs.com/package/@traderspost/sdk) and draws with [Vela](https://velacharts.dev).
 
+It is made with the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), three npm packages that other apps use too:
+
+| Package                 | What it does here                                                               |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `@traderspost/accounts` | Accounts, live positions, orders, profit, balances, what a broker takes, errors |
+| `@traderspost/chart`    | The chart, where its bars come from, and the trades that are drawn on it        |
+| `@traderspost/mock`     | The pretend API of `npm run demo` and the tests                                 |
+
+Until they are on npm, `package.json` links to the files of their GitHub release, which npm 12 only takes with the `.npmrc` here. A change of one of these is made in that repository, not in `node_modules`. How something looks, and what is sent to a broker, is here.
+
 ## Commands
 
 |                    |                                                                                       |
@@ -24,7 +34,7 @@ Port 8899 can only be used by one of them at a time.
 1. **Every order is previewed, confirmed by the person, then sent once.** Each call that changes something has a `preview…` one in the SDK.
    `src/desk/confirmation.ts` is the only way to send, and `src/desk/trader.ts` the only file that calls the broker.
 2. **Never send an order again by yourself.** After a timeout it may have reached the broker. Say so, and let the person look first
-   (`mayHaveBeenSent` in `src/traderspost/errors.ts`).
+   (`mayHaveBeenSent` of `@traderspost/accounts`).
 3. **Paper trading by default.** Live trading is asked for with its own checkbox at the sign-in, and a live account is always marked as one.
 4. **A refresh token is used once.** `src/traderspost/session.ts` removes it before it is sent. Sending one twice ends the sign-in.
 5. **No secret in the code or in `.env`.** `VITE_` variables end up in the page. The app needs no client secret.
@@ -36,24 +46,23 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 
 ## Where things are
 
-|                    |                                                                          |
-| ------------------ | ------------------------------------------------------------------------ |
-| `src/page/`        | The page: its header, and what is where                                  |
-| `src/traderspost/` | All use of the API: sign-in, client, streams, bars, orders and positions |
-| `src/chart/`       | The chart: Vela, where its bars come from, the price in the header       |
-| `src/trades/`      | Positions, orders and fills drawn on the chart                           |
-| `src/desk/`        | The table, the details, the order form, the option chain, confirmations  |
-| `src/symbols/`     | Search, and the details of a symbol                                      |
-| `src/welcome/`     | The sign-in, the 3D scene behind it, and the flight into the chart       |
-| `src/ui/`          | What the components share: dialogs, fields, broker logos, `useStore`     |
-| `src/workspace.ts` | Everything behind the page, put together. No React in it                 |
-| `src/main.tsx`     | Shows the sign-in or the page                                            |
-| `mock/`            | A stand-in for the API with invented data. Not part of the build         |
-| `test/`, `e2e/`    | Unit tests (Vitest) and browser tests (Playwright)                       |
+|                    |                                                                         |
+| ------------------ | ----------------------------------------------------------------------- |
+| `src/page/`        | The page: its header, and what is where                                 |
+| `src/traderspost/` | The sign-in and the client of the API                                   |
+| `src/chart/`       | The place of the chart, and the link to what is charted                 |
+| `src/desk/`        | The table, the details, the order form, the option chain, confirmations |
+| `src/symbols/`     | Search, and the details of a symbol                                     |
+| `src/welcome/`     | The sign-in, the 3D scene behind it, and the flight into the chart      |
+| `src/ui/`          | What the components share: dialogs, fields, broker logos, `useStore`    |
+| `src/workspace.ts` | Everything behind the page, put together. No React in it                |
+| `src/main.tsx`     | Shows the sign-in or the page                                           |
+| `mock/`            | Runs the app on invented accounts. Not part of the build                |
+| `test/`, `e2e/`    | Unit tests (Vitest) and browser tests (Playwright)                      |
 
 ## React draws, plain TypeScript thinks
 
-- A `.ts` file knows nothing of React. What changes over time is a `Store` (`src/traderspost/store.ts`): it holds the state, has the methods that
+- A `.ts` file knows nothing of React. What changes over time is a `Store` (of `@traderspost/accounts`): it holds the state, has the methods that
   change it and calls `changed()`.
 - A `.tsx` file draws. It reads a store with `useStore(store)`, calls its methods, and keeps in `useState` only what nobody else needs, such as
   the open tab. Prices tick faster than anyone reads: `useStore(store, 50)` draws at most every 50 ms. Do not use that for a store that a field is
@@ -66,7 +75,7 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 
 - Types are strict. No `any`, no `!`: check, or throw with a message that says what is wrong.
 - Prices and quantities come as text in the API. Keep the text for what is sent, and use numbers only to draw and to estimate.
-- What a broker takes comes from its capabilities (`src/traderspost/capabilities.ts`). Do not write rules for one broker: the app has to work with
+- What a broker takes comes from its capabilities (`Capabilities` of `@traderspost/accounts`). Do not write rules for one broker: the app has to work with
   each one TradersPost supports, and with the next.
 - An account is shown with `BrokerLogo` and its name beside it. Its logo comes from TradersPost, by the
   broker's name (`src/ui/brokers.ts`), and is a trademark of its owner: do not change its colors or shape, and never say that a broker is a
@@ -75,10 +84,12 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 - Words on the screen are those of a trader, not of the API.
 - What waits for the API is as large before the answer as after it, with `Pending` (`src/ui/Pending.tsx`) where a value will be. A value that turns
   out not to be known is a dash, so that nothing on the screen moves.
-- A change of behavior comes with a test. When the app starts to use another endpoint, add it to `mock/server.ts` too.
+- A change of behavior comes with a test. When the app starts to use another endpoint, `@traderspost/mock` has to
+  have it too: add it there.
 
 ## Where to look things up
 
 - The API: https://docs.traderspost.io
 - The SDK: `node_modules/@traderspost/sdk/README.md` and its types
+- The App Kit: the `README.md` and `src/` of each package in `node_modules/@traderspost/`
 - The chart: `node_modules/@luxalgo/vela/llms.txt` and `node_modules/@luxalgo/vela/docs/`

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
+import type { Account } from '@traderspost/accounts'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { AccountMenu } from '../src/page/AccountMenu.tsx'
-import type { Account } from '../src/traderspost/accounts.ts'
 import { ACCOUNT } from './orders.ts'
 
 const accountWith = (label: string, parts: Partial<Account> = {}): Account => ({

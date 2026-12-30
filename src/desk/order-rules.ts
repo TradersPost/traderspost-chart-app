@@ -1,18 +1,20 @@
 // What the fields of the order form come to: the order that is sent, the lines on the chart, the size by risk and what is wrong with it.
 // Only functions of what they are given, so that each rule can be tested by itself.
+
+import {
+    type HeldPosition,
+    type Instrument,
+    profitAt,
+} from '@traderspost/accounts'
+import { type Draft, type DraftPrice, moneyText } from '@traderspost/chart'
 import type {
     AssetClass,
     BrokerCapabilities,
     CreateOrderInput,
     OrderSide,
     OrderType,
-    TickerAssetClass,
     TimeInForceInput,
 } from '@traderspost/sdk'
-import { moneyText } from '../format.ts'
-import type { Instrument } from '../traderspost/accounts.ts'
-import type { HeldPosition } from '../traderspost/book.ts'
-import { profitAt } from '../traderspost/profit.ts'
 import { floorText, signedText } from './text.ts'
 
 /** What is in the form, as it was typed. */
@@ -45,24 +47,6 @@ export const EMPTY: OrderFields = {
     loss: '',
     duration: '',
     isExtended: false,
-}
-
-/** The prices of an order that is being written, by the name of their field. */
-export type DraftPrice = 'stop' | 'limit' | 'profit' | 'loss'
-
-/** The order that is being written. */
-export interface Draft {
-    symbol: string
-    assetClass: TickerAssetClass
-    side: OrderSide
-    quantity: number | null
-    stop: number | null
-    limit: number | null
-    /** Where it gets in, or null for the price of the moment. */
-    entry: number | null
-    hasExits: boolean
-    profit: number | null
-    loss: number | null
 }
 
 export const hasStop = (type: string) => ['stop', 'stop_limit'].includes(type)

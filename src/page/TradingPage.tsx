@@ -1,6 +1,6 @@
+import type { Problem } from '@traderspost/chart'
 import { useEffect, useRef } from 'react'
 import { ProblemText, Stage } from '../chart/Stage.tsx'
-import type { Problem } from '../chart/status.ts'
 import { ActionMenu } from '../desk/ActionMenu.tsx'
 import { BookPanel } from '../desk/BookPanel.tsx'
 import { ChainDialog } from '../desk/ChainDialog.tsx'
@@ -31,7 +31,8 @@ export function TradingPage({
     workspace: Workspace
     arrival: Arrival
 }) {
-    const { market, quote, book, desk } = workspace
+    const { chart, book, desk } = workspace
+    const { market, quote } = chart
     const { ticket } = desk
     useStore(market)
     useStore(ticket)
@@ -113,7 +114,7 @@ function Dialogs({ desk, workspace }: { desk: Desk; workspace: Workspace }) {
             {chain !== null && (
                 <ChainDialog
                     chain={chain}
-                    quote={workspace.quote}
+                    quote={workspace.chart.quote}
                     onPick={(contract, side, price) => {
                         desk.closeChain()
                         desk.ticket.pick(contract, side, price)

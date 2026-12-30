@@ -1,19 +1,20 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
-import type { BrokerCapabilities } from '@traderspost/sdk'
+import {
+    type Account,
+    AccountBook,
+    type Capabilities,
+    type LiveStream,
+} from '@traderspost/accounts'
+import { Market, Quote } from '@traderspost/chart'
+import type { BrokerCapabilities, TradersPostClient } from '@traderspost/sdk'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { Market } from '../src/chart/market.ts'
-import { Quote } from '../src/chart/quote.ts'
 import { priceMenu } from '../src/desk/menus.ts'
 import { TicketForm } from '../src/desk/TicketForm.tsx'
 import { Ticket } from '../src/desk/ticket.ts'
 import type { Trader } from '../src/desk/trader.ts'
-import type { Account } from '../src/traderspost/accounts.ts'
-import { AccountBook } from '../src/traderspost/book.ts'
-import type { Capabilities } from '../src/traderspost/capabilities.ts'
-import type { LiveStream } from '../src/traderspost/live.ts'
 import { ACCOUNT } from './orders.ts'
 
 vi.mock('../src/traderspost/client.ts', () => ({ traderspost: {} }))
@@ -45,10 +46,14 @@ async function open(
         timeframe: '5',
         isExtended: false,
     })
-    const quote = new Quote()
-    const book = new AccountBook({
-        trading: new Set(),
-    } as unknown as LiveStream)
+    const quote = new Quote({} as TradersPostClient)
+    const book = new AccountBook(
+        {} as TradersPostClient,
+        {
+            trading: new Set(),
+            quotes: () => () => {},
+        } as unknown as LiveStream,
+    )
     book.account = account
     const ticket = new Ticket({
         market,

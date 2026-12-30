@@ -1,21 +1,27 @@
 // What can be done with the account: its orders and positions, the order form, and the one way anything is sent, a confirmation.
-import type { Order } from '@traderspost/sdk'
-import type { Market } from '../chart/market.ts'
-import type { Quote } from '../chart/quote.ts'
-import { SymbolDetails } from '../symbols/details.ts'
-import type { Instrument } from '../traderspost/accounts.ts'
-import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
+
 import {
+    type AccountBook,
     Capabilities,
     type EditableField,
-} from '../traderspost/capabilities.ts'
-import type { LiveStream } from '../traderspost/live.ts'
-import { isWorking } from '../traderspost/orders.ts'
-import { Store } from '../traderspost/store.ts'
-import { minMoveOf } from '../trades/steps.ts'
+    type HeldPosition,
+    type Instrument,
+    isWorking,
+    type LiveStream,
+    Store,
+} from '@traderspost/accounts'
+import {
+    type Market,
+    minMoveOf,
+    type Place,
+    type Quote,
+} from '@traderspost/chart'
+import type { Order } from '@traderspost/sdk'
+import { SymbolDetails } from '../symbols/details.ts'
+import { traderspost } from '../traderspost/client.ts'
 import { OptionChain } from './chain.ts'
 import { Confirmation } from './confirmation.ts'
-import { type Menu, type Place, positionMenu, priceMenu } from './menus.ts'
+import { type Menu, positionMenu, priceMenu } from './menus.ts'
 import { Notice } from './notice.ts'
 import { PositionActions } from './position-actions.ts'
 import { Ticket } from './ticket.ts'
@@ -49,7 +55,7 @@ export class Desk extends Store {
         this.#stream = stream
         this.#market = market
         this.book = book
-        this.capabilities = new Capabilities(() => book.changed())
+        this.capabilities = new Capabilities(traderspost, () => book.changed())
         this.confirmation = new Confirmation(book, this.notice)
         this.trader = new Trader(book, this.confirmation)
         this.actions = new PositionActions(

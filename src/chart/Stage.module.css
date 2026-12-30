@@ -4,15 +4,6 @@
     position: relative;
     min-height: 0;
 }
-/* What the pointer is on, as `src/trades/overlay.ts` says: Vela sets a cursor of its own. */
-.stage[data-pointer="exit"],
-.stage[data-pointer="exit"] * {
-    cursor: pointer !important;
-}
-.stage[data-pointer="order"],
-.stage[data-pointer="order"] * {
-    cursor: ns-resize !important;
-}
 .chart {
     height: 100%;
 }

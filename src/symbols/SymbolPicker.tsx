@@ -1,5 +1,5 @@
+import type { Account, Instrument } from '@traderspost/accounts'
 import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
-import type { Account, Instrument } from '../traderspost/accounts.ts'
 import styles from './SymbolPicker.module.css'
 import { CLASS_NAMES, search } from './search.ts'
 

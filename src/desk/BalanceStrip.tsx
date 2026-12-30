@@ -1,4 +1,4 @@
-import type { Balance, Worth } from '../traderspost/balance.ts'
+import type { Balance, Worth } from '@traderspost/accounts'
 import { Pending } from '../ui/Pending.tsx'
 import styles from './BalanceStrip.module.css'
 import { profitText, signedText, wayOf } from './text.ts'

@@ -1,5 +1,5 @@
+import type { Account, Instrument } from '@traderspost/accounts'
 import type { Ticker, TickerAssetClass } from '@traderspost/sdk'
-import type { Account, Instrument } from '../traderspost/accounts.ts'
 import { traderspost } from '../traderspost/client.ts'
 
 /** Suggested before anything is typed, as far as they are something for the account. */

@@ -1,8 +1,9 @@
 // Asks to sign in, or shows the chart.
+
+import { messageOf } from '@traderspost/accounts'
 import { type ReactNode, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { TradingPage, WaitingPage } from './page/TradingPage.tsx'
-import { messageOf } from './traderspost/errors.ts'
 import { comeBack, session } from './traderspost/signed-in.ts'
 import { ArrivalScreen } from './welcome/ArrivalScreen.tsx'
 import { Arrival } from './welcome/arrival.ts'
@@ -38,7 +39,9 @@ if (session.isSignedIn) {
     try {
         const workspace = await openWorkspace(session.scopes, arrival)
         showUnder(<TradingPage workspace={workspace} arrival={arrival} />)
-        arrival.ready(workspace.status, () => workspace.overlay.candles())
+        arrival.ready(workspace.chart.status, () =>
+            workspace.chart.overlay.candles(),
+        )
     } catch (error) {
         console.error(error)
         arrival.end()

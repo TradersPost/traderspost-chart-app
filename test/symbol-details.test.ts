@@ -1,8 +1,7 @@
+import type { Account, Instrument, LiveStream } from '@traderspost/accounts'
 import type { Quote } from '@traderspost/sdk'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { SymbolDetails } from '../src/symbols/details.ts'
-import type { Account, Instrument } from '../src/traderspost/accounts.ts'
-import type { LiveStream } from '../src/traderspost/live.ts'
 import { ACCOUNT } from './orders.ts'
 
 const { tickers, own, broker } = vi.hoisted(() => ({

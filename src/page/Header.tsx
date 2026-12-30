@@ -1,3 +1,4 @@
+import { statusText, TIMEFRAMES } from '@traderspost/chart'
 import {
     type ReactNode,
     type Ref,
@@ -7,8 +8,6 @@ import {
 } from 'react'
 import icon from '../assets/traderspost-icon.svg'
 import logo from '../assets/traderspost-logo.svg'
-import { TIMEFRAMES } from '../chart/market.ts'
-import { statusText } from '../chart/status.ts'
 import { SymbolPicker } from '../symbols/SymbolPicker.tsx'
 import { CLASS_NAMES } from '../symbols/search.ts'
 import { signOut } from '../traderspost/signed-in.ts'
@@ -46,7 +45,8 @@ export function Header({
     workspace: Workspace
     tradeButton: Ref<HTMLButtonElement>
 }) {
-    const { accounts, market, desk, view } = workspace
+    const { accounts, chart, desk } = workspace
+    const { market } = chart
     const { ticket } = desk
     useStore(market)
     useStore(ticket)
@@ -172,7 +172,7 @@ export function Header({
                             type="button"
                             className="link"
                             title={market.reason}
-                            onClick={() => view.retry()}
+                            onClick={() => chart.retry()}
                         >
                             Try {account.broker} again
                         </button>
@@ -185,7 +185,8 @@ export function Header({
 }
 
 /** The price of the symbol and its change since the close before. */
-function Price({ workspace: { quote } }: { workspace: Workspace }) {
+function Price({ workspace }: { workspace: Workspace }) {
+    const { quote } = workspace.chart
     useStore(quote)
     const { text, isLoading } = quote
     if (text === null && isLoading) {
@@ -215,7 +216,9 @@ function Price({ workspace: { quote } }: { workspace: Workspace }) {
 const LOOK_AGAIN_MS = 15_000
 
 function StatusText({
-    workspace: { status, market, quote },
+    workspace: {
+        chart: { status, market, quote },
+    },
 }: {
     workspace: Workspace
 }) {

@@ -1,9 +1,9 @@
+import type { AccountBook } from '@traderspost/accounts'
 import type { Order } from '@traderspost/sdk'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { Confirmation } from '../src/desk/confirmation.ts'
 import { Notice } from '../src/desk/notice.ts'
 import { Trader } from '../src/desk/trader.ts'
-import type { AccountBook } from '../src/traderspost/book.ts'
 import { ACCOUNT, LONG, orderWith } from './orders.ts'
 
 /** What the broker says to whatever is sent. */

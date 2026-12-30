@@ -1,7 +1,8 @@
 // The small pieces that say what an order or a position is, the same everywhere.
+
+import type { HeldPosition } from '@traderspost/accounts'
+import { amountText, capitalized } from '@traderspost/chart'
 import type { Order } from '@traderspost/sdk'
-import { amountText, capitalized } from '../format.ts'
-import type { HeldPosition } from '../traderspost/book.ts'
 import styles from './parts.module.css'
 import { profitText, sizeOf, statusOf, wayOf, wayOfSide } from './text.ts'
 

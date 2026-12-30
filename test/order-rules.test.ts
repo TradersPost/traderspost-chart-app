@@ -1,3 +1,4 @@
+import type { Instrument } from '@traderspost/accounts'
 import type { BrokerCapabilities } from '@traderspost/sdk'
 import { expect, test } from 'vitest'
 import {
@@ -9,7 +10,6 @@ import {
     summaryOf,
     worthOf,
 } from '../src/desk/order-rules.ts'
-import type { Instrument } from '../src/traderspost/accounts.ts'
 import { LONG } from './orders.ts'
 
 const AAPL: Instrument = { symbol: 'AAPL', assetClass: 'us_equity', about: '' }
