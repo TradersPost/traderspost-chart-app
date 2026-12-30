@@ -1,0 +1,158 @@
+/* Over the page, with the header and the panels of the page on top once they come in. */
+.scene {
+    position: fixed;
+    z-index: 10;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--page);
+}
+.words {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: clamp(28px, 5dvh, 56px);
+    padding: 12dvh 24px 0;
+    pointer-events: none;
+}
+.title {
+    margin: 0;
+    font-size: clamp(30px, 4.4vw, 60px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    text-align: center;
+    text-wrap: balance;
+    transition:
+        opacity 0.4s,
+        transform 0.5s ease-in;
+}
+.brokers {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 28px clamp(16px, 2.6vw, 44px);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+/* On an arc, the ends of which are lower. */
+.broker {
+    display: grid;
+    justify-items: center;
+    width: clamp(76px, 8vw, 120px);
+    transform: translateY(calc(var(--place) * var(--place) * 34px));
+    font-size: 14px;
+    text-align: center;
+}
+.logo {
+    width: clamp(60px, 6.4vw, 96px);
+    height: clamp(60px, 6.4vw, 96px);
+    margin-bottom: 14px;
+    border-radius: 24%;
+    font-size: 40px;
+    box-shadow:
+        0 1px 0 #fff8 inset,
+        0 18px 36px #000a;
+    filter: brightness(0.35) saturate(0.4);
+    scale: 0.8;
+    transition:
+        filter 0.35s,
+        scale 0.5s cubic-bezier(0.3, 1.9, 0.5, 1),
+        box-shadow 0.5s;
+}
+.broker[data-connected] .logo {
+    filter: none;
+    scale: 1;
+    box-shadow:
+        0 1px 0 #fff8 inset,
+        0 0 0 3px var(--up),
+        0 12px 60px #089981aa;
+}
+.name,
+.state {
+    text-shadow: 0 1px 6px var(--page);
+    transition: opacity 0.25s;
+}
+.name {
+    font-weight: 700;
+}
+.state {
+    color: #b6c3ce;
+    font-size: 13px;
+}
+.broker[data-connected] .state {
+    color: #2fd0b4;
+}
+.words:not([data-phase="waiting"]) :is(.title, .name, .state) {
+    opacity: 0;
+}
+.words:not([data-phase="waiting"]) .title {
+    transform: scale(1.12);
+}
+.words:not([data-phase="waiting"]) .logo {
+    box-shadow: 0 12px 36px #000a;
+}
+.scene {
+    animation: show 0.35s;
+}
+.title,
+.broker {
+    animation: rise 0.6s backwards cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.broker {
+    animation-delay: calc(var(--index) * 60ms);
+}
+@keyframes show {
+    from {
+        filter: brightness(0);
+    }
+}
+@keyframes rise {
+    from {
+        opacity: 0;
+        translate: 0 24px;
+    }
+}
+/* The chart is between the header and the panels, which are over this. */
+.line {
+    position: fixed;
+    z-index: 15;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: repeating-linear-gradient(
+        to right,
+        currentColor 0 2px,
+        transparent 2px 5px
+    );
+    animation: draw 0.55s 0.35s both cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes draw {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0);
+    }
+}
+/* Four beside each other, without the arc. */
+@media (max-width: 640px) {
+    .brokers {
+        gap: 20px 10px;
+    }
+    .broker {
+        width: 76px;
+        transform: none;
+        font-size: 12px;
+    }
+    .state {
+        font-size: 12px;
+    }
+    .logo {
+        margin-bottom: 10px;
+    }
+}

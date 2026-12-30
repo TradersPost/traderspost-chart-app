@@ -67,23 +67,39 @@ export const OWN_CLASSES: TickerAssetClass[] = ['us_equity', 'crypto', 'forex']
 
 const OWN_FEED: Feed = { name: 'traderspost', label: 'TradersPost' }
 
+/** Is told of the brokers of the customer while their accounts are read. */
+export interface ReadingBrokers {
+    found: (brokers: { slug: string; name: string }[]) => void
+    connected: (slug: string) => void
+}
+
 /** The accounts of the customer, or one with TradersPost's own data for a customer without any. */
 export async function accountsOf(
     stream: LiveStream,
     scopes: Scope[],
+    reading?: ReadingBrokers,
 ): Promise<[Account, ...Account[]]> {
     const rows = await Array.fromAsync(
         traderspost.connectionAccounts.listAll({ limit: 100 }),
     )
+    const slugs = new Map(
+        rows.map(({ brokerId, brokerSlug }) => [brokerId, brokerSlug]),
+    )
+    reading?.found(
+        [
+            ...new Map(
+                rows.map(({ brokerSlug, broker }) => [brokerSlug, broker]),
+            ),
+        ].map(([slug, name]) => ({ slug, name })),
+    )
     const brokers = new Map(
         await Promise.all(
-            [...new Set(rows.map(({ brokerId }) => brokerId))].map(
-                async id =>
-                    [
-                        id,
-                        await traderspost.brokers.getCapabilities({ id }),
-                    ] as const,
-            ),
+            [...slugs].map(async ([id, slug]) => {
+                const can = await traderspost.brokers.getCapabilities({ id })
+                reading?.connected(slug)
+
+                return [id, can] as const
+            }),
         ),
     )
     const accounts = rows.map(row =>

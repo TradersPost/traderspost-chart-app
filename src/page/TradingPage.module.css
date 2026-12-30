@@ -13,3 +13,34 @@
 .end {
     margin-left: auto;
 }
+/* After a sign-in they come in around the chart, over the scene that becomes it. */
+.page[data-arrival="waiting"],
+.page[data-arrival="flying"],
+.page[data-arrival="landing"] {
+    pointer-events: none;
+
+    > header,
+    > main > :not(:first-child) {
+        position: relative;
+        z-index: 20;
+        background: var(--page);
+    }
+}
+.page[data-arrival="waiting"],
+.page[data-arrival="flying"] {
+    > header {
+        opacity: 0;
+    }
+    > main > :not(:first-child) {
+        opacity: 0;
+        translate: 0 60px;
+    }
+}
+.page[data-arrival="landing"] {
+    > header,
+    > main > :not(:first-child) {
+        transition:
+            opacity 0.5s,
+            translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+}

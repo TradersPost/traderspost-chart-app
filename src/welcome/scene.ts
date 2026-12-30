@@ -2,20 +2,12 @@
 import { priceText } from '../format.ts'
 import { Camera, type Point } from './camera.ts'
 import { heightAt } from './price.ts'
-import { COLUMNS, FRAGMENT, PART, ROWS, VERTEX } from './shaders.ts'
+import { LINES, type Sea, seaOn } from './sea.ts'
 
 const CANDLE_MS = 2_400
 const RISE_MS = 2_600
 const DIVE_MS = 1_400
 const ENTRY = 5_840
-/** The lines of the trade: how high, and in which color. */
-const LINES = {
-    profit: { height: 4.6, color: [0.03, 0.72, 0.58] },
-    entry: { height: 0, color: [0.2, 0.65, 0.95] },
-    loss: { height: -4.6, color: [0.97, 0.22, 0.29] },
-} as const
-const PAGE = [14 / 255, 20 / 255, 26 / 255] as const
-
 const eased = (part: number): number => 1 - (1 - Math.min(1, part)) ** 3
 const priceOf = (height: number): string => priceText(ENTRY + height * 9.5)
 
@@ -29,45 +21,15 @@ export interface SceneParts {
 
 /** Shows the scene, or gives null where the browser cannot. */
 export function showScene(parts: SceneParts): Scene | null {
-    const gl = parts.canvas.getContext('webgl2', { antialias: true })
-    const program = gl === null ? null : programOf(gl)
+    const sea = seaOn(parts.canvas)
 
-    return gl === null || program === null
-        ? null
-        : new Scene(gl, program, parts)
-}
-
-function programOf(gl: WebGL2RenderingContext): WebGLProgram | null {
-    const program = gl.createProgram()
-    for (const [type, source] of [
-        [gl.VERTEX_SHADER, VERTEX],
-        [gl.FRAGMENT_SHADER, FRAGMENT],
-    ] as const) {
-        const shader = gl.createShader(type)
-        if (shader === null) {
-            return null
-        }
-        gl.shaderSource(shader, source)
-        gl.compileShader(shader)
-        gl.attachShader(program, shader)
-    }
-    gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        console.error(
-            `The scene cannot be drawn: ${gl.getProgramInfoLog(program)}`,
-        )
-
-        return null
-    }
-
-    return program
+    return sea === null ? null : new Scene(sea, parts)
 }
 
 export class Scene {
     #parts: SceneParts
     #gone = new AbortController()
-    #gl: WebGL2RenderingContext
-    #at: (name: string) => WebGLUniformLocation | null
+    #sea: Sea
     #still = matchMedia('(prefers-reduced-motion: reduce)')
     #frame = 0
     #began = 0
@@ -78,26 +40,9 @@ export class Scene {
     #isDiving = false
     #depth = 0
 
-    constructor(
-        gl: WebGL2RenderingContext,
-        program: WebGLProgram,
-        parts: SceneParts,
-    ) {
+    constructor(sea: Sea, parts: SceneParts) {
+        this.#sea = sea
         this.#parts = parts
-        this.#gl = gl
-        this.#at = name => gl.getUniformLocation(program, name)
-        // biome-ignore lint/correctness/useHookAtTopLevel: this is WebGL and no hook.
-        gl.useProgram(program)
-        gl.enable(gl.DEPTH_TEST)
-        gl.clearColor(...PAGE, 1)
-        gl.uniform3f(this.#at('page'), ...PAGE)
-        gl.uniform4fv(
-            this.#at('lines'),
-            Object.values(LINES).flatMap(({ height, color }) => [
-                ...color,
-                height,
-            ]),
-        )
     }
 
     /** Starts it, and gives how to stop. */
@@ -153,7 +98,7 @@ export class Scene {
         const time = 400 + (isStill ? 0.6 : passed / CANDLE_MS)
         const rise = isStill ? 1 : eased(passed / RISE_MS)
         const camera = this.#look(rise)
-        this.#paint(camera, time, rise)
+        this.#sea.paint(camera, { time, rise })
         this.#label(camera, time, rise)
     }
 
@@ -177,34 +122,6 @@ export class Scene {
             // The words are on the left, or below on a phone.
             shift: isTall ? [0.2, 0.12] : [0.34 * (1 - dive), 0.02],
         })
-    }
-
-    #paint(camera: Camera, time: number, rise: number): void {
-        const gl = this.#gl
-        const ratio = Math.min(2, devicePixelRatio)
-        const width = Math.round(this.#parts.canvas.clientWidth * ratio)
-        const height = Math.round(this.#parts.canvas.clientHeight * ratio)
-        if (
-            this.#parts.canvas.width !== width ||
-            this.#parts.canvas.height !== height
-        ) {
-            this.#parts.canvas.width = width
-            this.#parts.canvas.height = height
-        }
-        gl.viewport(0, 0, width, height)
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
-        gl.uniformMatrix4fv(this.#at('camera'), false, camera.matrix)
-        gl.uniform1f(this.#at('time'), time)
-        gl.uniform1f(this.#at('rise'), rise)
-        gl.uniform1f(this.#at('fog'), 40)
-        for (const [part, count] of [
-            [PART.body, COLUMNS * ROWS],
-            [PART.wick, COLUMNS * ROWS],
-            [PART.line, Object.keys(LINES).length],
-        ] as const) {
-            gl.uniform1i(this.#at('part'), part)
-            gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, count)
-        }
     }
 
     /** The names of the lines are text of the page, held at the end of each line. */

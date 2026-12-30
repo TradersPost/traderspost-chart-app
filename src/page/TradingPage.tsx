@@ -10,6 +10,7 @@ import { OrderEditor } from '../desk/OrderEditor.tsx'
 import { TicketForm } from '../desk/TicketForm.tsx'
 import { signIn } from '../traderspost/signed-in.ts'
 import { useStore } from '../ui/use-store.ts'
+import type { Arrival } from '../welcome/arrival.ts'
 import type { Workspace } from '../workspace.ts'
 import {
     Brand,
@@ -21,11 +22,18 @@ import {
 import styles from './TradingPage.module.css'
 
 /** The page of a customer who is signed in: the chart, the account under it and the order form beside it. */
-export function TradingPage({ workspace }: { workspace: Workspace }) {
+export function TradingPage({
+    workspace,
+    arrival,
+}: {
+    workspace: Workspace
+    arrival: Arrival
+}) {
     const { market, quote, book, desk } = workspace
     const { ticket } = desk
     useStore(market)
     useStore(ticket)
+    useStore(arrival)
     const tradeButton = useRef<HTMLButtonElement>(null)
     const { symbol } = market.ticker
     useEffect(() => {
@@ -33,7 +41,7 @@ export function TradingPage({ workspace }: { workspace: Workspace }) {
     }, [symbol])
 
     return (
-        <div className={styles.page}>
+        <div className={styles.page} data-arrival={arrival.phase}>
             <Header workspace={workspace} tradeButton={tradeButton} />
             <main>
                 <Stage workspace={workspace} />

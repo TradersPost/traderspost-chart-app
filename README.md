@@ -146,7 +146,7 @@ meet in one small hook, [`useStore`](src/ui/use-store.ts).
 | [`src/trades/`](src/trades)            | Positions, orders and fills drawn on the chart                           |
 | [`src/desk/`](src/desk)                | The lists, the order form, the option chain and the reviews              |
 | [`src/symbols/`](src/symbols)          | The symbol search                                                        |
-| [`src/welcome/`](src/welcome)          | The sign-in and the 3D scene behind it                                   |
+| [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart       |
 | [`src/page/`](src/page)                | The page and its header                                                  |
 | [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, broker logos, `useStore`     |
 | [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                                 |

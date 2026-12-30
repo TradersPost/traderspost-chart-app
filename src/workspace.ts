@@ -8,7 +8,11 @@ import { ChartStatus } from './chart/status.ts'
 import { ChartView } from './chart/view.ts'
 import { Desk } from './desk/desk.ts'
 import { kept } from './desk/kept.ts'
-import { type Account, accountsOf } from './traderspost/accounts.ts'
+import {
+    type Account,
+    accountsOf,
+    type ReadingBrokers,
+} from './traderspost/accounts.ts'
 import { AccountBook } from './traderspost/book.ts'
 import { LiveStream } from './traderspost/live.ts'
 import { followQuotes } from './traderspost/quotes.ts'
@@ -19,10 +23,13 @@ import { minMoveOf, pointValueOf } from './trades/steps.ts'
 const TRADES_HIDDEN = 'trades-hidden'
 
 /** Opens the stream, and reads the accounts and what to chart. */
-export async function openWorkspace(scopes: Scope[]): Promise<Workspace> {
+export async function openWorkspace(
+    scopes: Scope[],
+    reading?: ReadingBrokers,
+): Promise<Workspace> {
     const stream = new LiveStream()
     await stream.open()
-    const accounts = await accountsOf(stream, scopes)
+    const accounts = await accountsOf(stream, scopes, reading)
 
     return new Workspace(stream, accounts, await readLink(accounts))
 }

@@ -4,6 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { TradingPage, WaitingPage } from './page/TradingPage.tsx'
 import { messageOf } from './traderspost/errors.ts'
 import { comeBack, session } from './traderspost/signed-in.ts'
+import { ArrivalScreen } from './welcome/ArrivalScreen.tsx'
+import { Arrival } from './welcome/arrival.ts'
 import { SignIn } from './welcome/SignIn.tsx'
 import { openWorkspace } from './workspace.ts'
 
@@ -18,13 +20,28 @@ if (root === null) {
 const page = createRoot(root)
 const show = (shown: ReactNode) => page.render(<StrictMode>{shown}</StrictMode>)
 
-const reason = await comeBack()
+const result = await comeBack()
 if (session.isSignedIn) {
-    show(<WaitingPage problem={null} />)
+    // Only right after signing in, and never for those who want less motion.
+    const arrival = new Arrival(
+        result === 'signed-in' &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    )
+    const showUnder = (shown: ReactNode) =>
+        show(
+            <>
+                {shown}
+                <ArrivalScreen arrival={arrival} />
+            </>,
+        )
+    showUnder(<WaitingPage problem={null} />)
     try {
-        show(<TradingPage workspace={await openWorkspace(session.scopes)} />)
+        const workspace = await openWorkspace(session.scopes, arrival)
+        showUnder(<TradingPage workspace={workspace} arrival={arrival} />)
+        arrival.ready(workspace.status, () => workspace.overlay.candles())
     } catch (error) {
         console.error(error)
+        arrival.end()
         show(
             <WaitingPage
                 problem={{
@@ -36,5 +53,5 @@ if (session.isSignedIn) {
         )
     }
 } else {
-    show(<SignIn reason={reason} />)
+    show(<SignIn reason={result === 'signed-in' ? null : result} />)
 }

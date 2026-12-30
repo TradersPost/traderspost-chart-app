@@ -44,7 +44,7 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 | `src/trades/`      | Positions, orders and fills drawn on the chart                           |
 | `src/desk/`        | The table, the order form, the option chain and the confirmations        |
 | `src/symbols/`     | Search                                                                   |
-| `src/welcome/`     | The sign-in, and the 3D scene behind it, which only decorates            |
+| `src/welcome/`     | The sign-in, the 3D scene behind it, and the flight into the chart       |
 | `src/ui/`          | What the components share: dialogs, fields, broker logos, `useStore`     |
 | `src/workspace.ts` | Everything behind the page, put together. No React in it                 |
 | `src/main.tsx`     | Shows the sign-in or the page                                            |

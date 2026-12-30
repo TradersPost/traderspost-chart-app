@@ -20,6 +20,8 @@ import {
     drawLines,
     type Handle,
     isOnPart,
+    type PlacedCandles,
+    placeCandles,
 } from './drawing.ts'
 import {
     type Exit,
@@ -84,7 +86,8 @@ let drawnNow: {
     canvas: HTMLCanvasElement | null
     handles: Handle[]
     priceAt: (y: number) => number
-} = { canvas: null, handles: [], priceAt: () => 0 }
+    candles: () => PlacedCandles | null
+} = { canvas: null, handles: [], priceAt: () => 0, candles: () => null }
 
 registerRendererLayer({
     id: LAYER,
@@ -113,6 +116,7 @@ registerRendererLayer({
                 const { coords, bounds, bars, cursor } = args
                 if (bars.length === 0) {
                     drawnNow.handles = []
+                    drawnNow.candles = () => null
 
                     return
                 }
@@ -126,8 +130,11 @@ registerRendererLayer({
                 ctx.lineWidth = 1
                 const drawn = drawFills(ctx, fills, args)
                 const add = addAt({ canAdd, tapped }, args)
+                const shown = canvas
                 drawnNow = {
                     canvas,
+                    candles: () =>
+                        placeCandles(args, shown.getBoundingClientRect()),
                     handles: [
                         ...drawLines(ctx, lines, args),
                         ...(add === null ? [] : [drawAdd(ctx, add, args)]),
@@ -198,6 +205,11 @@ export class TradeOverlay {
             },
         })
         book.onChange(() => this.draw())
+    }
+
+    /** Where the candles are, once the chart has some. */
+    candles(): PlacedCandles | null {
+        return drawnNow.candles()
     }
 
     handleAt({ clientX, clientY }: PointerPlace): Handle | undefined {
