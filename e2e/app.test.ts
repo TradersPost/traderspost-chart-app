@@ -31,6 +31,14 @@ async function signIn(page: Page, { isLive = false } = {}): Promise<void> {
     await expect(page.locator('#status')).toHaveText('Live')
 }
 
+/** Signs out, and waits until the page that is loaded after it is there. */
+async function signOut(page: Page): Promise<void> {
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(
+        page.getByRole('button', { name: 'Sign in to TradersPost' }),
+    ).toBeVisible()
+}
+
 const choose = (page: Page, account: string) =>
     page.getByLabel('Account', { exact: true }).selectOption({ label: account })
 
@@ -61,10 +69,7 @@ test('signs in, comes back to the linked chart and signs out', async ({
     await expect(page.locator('#price')).toHaveText(/^[\d,.]+$/)
     expect(page.url()).not.toContain('code=')
 
-    await page.getByRole('button', { name: 'Sign out' }).click()
-    await expect(
-        page.getByRole('button', { name: 'Sign in to TradersPost' }),
-    ).toBeVisible()
+    await signOut(page)
 })
 
 test('says so when access is refused', async ({ page }) => {
@@ -131,7 +136,7 @@ test('trades live only when that was allowed', async ({ page }) => {
         page.getByRole('button', { name: 'Sign in again to allow it' }),
     ).toBeVisible()
 
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    await signOut(page)
     await signIn(page, { isLive: true })
     await choose(page, 'Mock Broker Live')
     await order(page, { 'Order type': 'Market', Quantity: '0.1' })

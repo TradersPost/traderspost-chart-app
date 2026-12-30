@@ -52,7 +52,7 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 - Types are strict. No `any`, no `!`: check, or throw with a message that says what is wrong.
 - Prices and quantities come as text in the API. Keep the text for what is sent, and use numbers only to draw and to estimate.
 - What a broker takes comes from its capabilities (`src/traderspost/capabilities.ts`). Do not write rules for one broker.
-- Text is put in the page with `textContent` or `el()` from `src/dom.ts`, never as HTML.
+- What comes from the API or the person is put in the page with `textContent` or `el()` from `src/dom.ts`, never as HTML.
 - Words on the screen are those of a trader, not of the API.
 - A change of behavior comes with a test. When the app starts to use another endpoint, add it to `mock/server.ts` too.
 
