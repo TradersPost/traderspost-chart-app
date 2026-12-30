@@ -309,7 +309,50 @@ main {
 }
 .row-actions {
     display: inline-flex;
-    gap: 16px;
+    gap: 6px;
+    vertical-align: middle;
+}
+.row-actions button {
+    min-width: 32px;
+    padding: 2px 10px;
+    border-radius: 6px;
+}
+.is-symbol button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-weight: 700;
+}
+.is-symbol button:hover {
+    color: var(--accent);
+}
+.is-side span {
+    font-weight: 600;
+}
+.percent {
+    display: inline-block;
+    min-width: 5.2em;
+    margin-left: 8px;
+    opacity: 0.8;
+}
+.status::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 7px;
+    border-radius: 50%;
+    vertical-align: 1px;
+    background: var(--muted);
+}
+.status[data-state="on"]::before {
+    background: var(--accent);
+}
+.status[data-state="up"]::before {
+    background: var(--up);
+}
+.status[data-state="down"]::before {
+    background: var(--down);
 }
 .reason {
     display: inline-block;
@@ -324,12 +367,19 @@ main {
     background: #131c24;
 }
 /* The buttons of a row stay in reach when the table is wider than the page. */
-#book-rows td:last-child:has(button),
-#book-rows th:last-child:empty {
+#book-rows .is-actions {
     position: sticky;
     right: 0;
     text-align: right;
     background: var(--page);
+}
+#book-rows .is-actions {
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+/* Words after a number keep off it. */
+.number + :not(.number) {
+    padding-left: 32px;
 }
 #book-bar > button {
     padding: 4px 10px;
@@ -341,16 +391,31 @@ main {
     flex: 1;
     min-width: 0;
 }
+#notice:not(:empty)::before {
+    content: "✓" / "";
+    margin-right: 6px;
+    font-weight: 700;
+    color: var(--up);
+}
 #book-rows {
     flex: 1;
     min-height: 0;
     overflow: auto;
 }
 #book-rows .none {
+    display: grid;
+    gap: 4px;
     margin: 0;
     padding: 24px;
     text-align: center;
     color: var(--muted);
+}
+.none strong {
+    color: var(--text);
+}
+.none p {
+    margin: 0;
+    text-wrap: balance;
 }
 table {
     width: 100%;
@@ -369,7 +434,8 @@ th {
 }
 th,
 td {
-    padding: 6px 12px;
+    height: 36px;
+    padding: 4px 12px;
     border-bottom: 1px solid var(--line);
 }
 .number {
@@ -397,9 +463,9 @@ button.link {
 #ticket {
     display: none;
     grid-area: 1 / 2 / 3 / 3;
-    width: 280px;
+    width: 320px;
     overflow-y: auto;
-    padding: 12px 16px;
+    padding: 14px 16px 0;
     border-left: 1px solid var(--line);
     background: var(--page);
 }
@@ -408,13 +474,35 @@ button.link {
 }
 #ticket header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    gap: 10px;
+    align-items: baseline;
+}
+#ticket-symbol {
+    overflow-wrap: anywhere;
+}
+#ticket-price {
+    font-variant-numeric: tabular-nums;
+}
+button.icon {
+    align-self: center;
+    width: 30px;
+    height: 30px;
+    margin: -4px -8px -4px auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
+}
+button.icon:hover {
+    color: var(--text);
+    background: var(--line);
 }
 #ticket h2,
 dialog h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: 18px;
 }
 .whose {
     display: flex;
@@ -474,10 +562,16 @@ dialog h2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 4px;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--raised);
 }
 #sides label {
+    padding: 8px;
+    border-radius: 7px;
     text-align: center;
-    background: var(--raised);
+    font-weight: 700;
+    transition: background 0.15s;
 }
 #sides label:has([value="buy"]:checked),
 #ticket-send[data-side="buy"] {
@@ -489,9 +583,46 @@ dialog h2 {
     color: #fff;
     background: #c9283a;
 }
-#ticket-exits {
+.pair {
     display: grid;
-    gap: 12px;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 10px;
+}
+.pair:not(:has(> :not([hidden]))) {
+    display: none;
+}
+.comes-to {
+    display: block;
+    min-height: 20px;
+    padding: 2px 2px 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+#ticket-exits:not(:has(.comes-to:not(:empty))) .comes-to {
+    display: none;
+}
+#ticket input {
+    font-variant-numeric: tabular-nums;
+}
+#ticket input::placeholder {
+    color: #728394;
+}
+#ticket-held:not(:empty) {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    background: var(--raised);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+#ticket-held:empty,
+#ticket-why:empty,
+#ticket-about:empty {
+    display: none;
 }
 #ticket-size,
 #ticket-warn {
@@ -499,7 +630,7 @@ dialog h2 {
     font-size: 13px;
 }
 #ticket-size {
-    margin-top: 6px;
+    margin-top: -4px;
     color: var(--muted);
 }
 #ticket-warn {
@@ -512,8 +643,10 @@ dialog h2 {
 }
 #ticket-sums {
     display: grid;
-    gap: 4px;
+    gap: 6px;
     margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
     font-size: 13px;
 }
 #ticket-sums div {
@@ -527,23 +660,55 @@ dialog h2 {
     margin: 0;
     font-variant-numeric: tabular-nums;
 }
+/* It stays in reach when the form is longer than the page. */
+.send {
+    position: sticky;
+    bottom: 0;
+    padding: 4px 0 16px;
+    background: var(--page);
+}
 #ticket-send {
+    width: 100%;
+    padding: 11px 14px;
     font-weight: 700;
     border: 0;
 }
 dialog {
-    width: min(420px, calc(100vw - 32px));
+    width: min(440px, calc(100vw - 32px));
     padding: 20px;
     color: var(--text);
     background: var(--raised);
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: 14px;
+    box-shadow: 0 24px 64px #000a;
 }
 dialog::backdrop {
-    background: #000a;
+    background: #05090dc7;
+}
+@media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+        animation: come 0.18s ease-out;
+    }
+}
+@keyframes come {
+    from {
+        opacity: 0;
+        translate: 0 12px;
+    }
 }
 #confirm {
     padding: 0;
+    border-top: 3px solid var(--line);
+}
+#confirm[data-tone="buy"] {
+    border-top-color: var(--up);
+}
+#confirm[data-tone="sell"],
+#confirm[data-tone="danger"] {
+    border-top-color: var(--down);
+}
+#confirm[data-tone="main"] {
+    border-top-color: var(--accent);
 }
 #confirm > * {
     margin-left: 20px;
@@ -553,7 +718,7 @@ dialog::backdrop {
     margin-top: 18px;
 }
 #confirm .whose {
-    margin-bottom: 14px;
+    margin-bottom: 18px;
 }
 .busy {
     display: flex;
@@ -591,20 +756,67 @@ dialog::backdrop {
         animation-duration: 4s;
     }
 }
-#confirm .head {
-    margin: 0 0 6px;
-    font-size: 20px;
+#confirm .figures {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 1px;
+    margin: 16px 0 4px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--line);
+}
+#confirm .figures > div {
+    display: block;
+    padding: 10px 12px;
+    border: 0;
+    background: var(--page);
+}
+#confirm .figures dt {
+    font-size: 12px;
+}
+#confirm .figures dd {
+    text-align: left;
+    font-size: 16px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+#confirm .figures .note-of {
+    font-size: 13px;
+    font-weight: 600;
+}
+#confirm p.about {
+    margin: 0;
+}
+#confirm .to {
+    font-size: 0;
+}
+#confirm .to::before {
+    content: "→";
+    margin: 0 4px;
+    font-size: 14px;
+    color: var(--muted);
+}
+#confirm strong {
+    font-size: 16px;
+}
+#confirm .head,
+#edit .head {
+    margin: 0 0 4px;
+    font-size: 22px;
+    letter-spacing: -0.01em;
     font-weight: 700;
     overflow-wrap: anywhere;
 }
 .side {
     display: inline-block;
     margin-right: 8px;
-    padding: 1px 8px;
+    padding: 2px 9px;
     border-radius: 6px;
     font-size: 13px;
     font-weight: 700;
-    vertical-align: 2px;
+    letter-spacing: 0;
+    vertical-align: 3px;
     color: #fff;
 }
 .side[data-way="up"] {
@@ -615,8 +827,8 @@ dialog::backdrop {
     color: #fff;
     background: #c9283a;
 }
-#confirm dl {
-    margin: 0;
+#confirm dl.rows {
+    margin: 10px 0 0;
     font-variant-numeric: tabular-nums;
 }
 #confirm dl > div,
@@ -632,9 +844,6 @@ dialog::backdrop {
 #confirm li:last-child {
     border: 0;
 }
-#confirm dl:has(+ ul) > div:last-child {
-    border-bottom: 1px solid var(--line);
-}
 #confirm dt,
 #confirm .about,
 #confirm s {
@@ -644,13 +853,10 @@ dialog::backdrop {
     margin: 0;
     text-align: right;
 }
-#confirm s {
-    margin-right: 4px;
-}
 #confirm ul {
     max-height: 40vh;
     overflow-y: auto;
-    margin: 0;
+    margin: 10px 0 0;
     padding: 0;
     list-style: none;
     font-variant-numeric: tabular-nums;
@@ -678,14 +884,25 @@ dialog::backdrop {
     overflow-wrap: anywhere;
 }
 #confirm .actions {
-    margin: 14px 0 0;
-    padding: 14px 20px;
-    border-top: 1px solid var(--line);
+    margin: 0;
+    padding: 18px 20px 20px;
+}
+.actions button {
+    flex: 1;
+    padding: 11px 14px;
+}
+.actions .main,
+#confirm-yes {
+    flex: 2;
 }
 #confirm-real {
-    margin-top: 10px;
+    margin-top: 14px;
     margin-bottom: 0;
-    color: var(--wait);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    color: #1a1200;
+    background: var(--wait);
 }
 #confirm-yes[data-tone="buy"] {
     color: #fff;
@@ -756,6 +973,7 @@ dialog::backdrop {
 }
 #menu .reason {
     display: block;
+    margin-left: 0;
     max-width: 240px;
     font-size: 12px;
     white-space: normal;
@@ -773,7 +991,7 @@ dialog::backdrop {
     background: none;
     border-color: transparent;
 }
-#menu button:hover {
+#menu button:hover:enabled {
     background: var(--line);
 }
 @media (pointer: coarse) {
@@ -789,7 +1007,9 @@ dialog::backdrop {
 .on-order * {
     cursor: ns-resize !important;
 }
-#edit-order,
+#edit .head {
+    margin-bottom: 14px;
+}
 .help {
     margin: 8px 0 12px;
     color: var(--muted);
@@ -803,29 +1023,104 @@ dialog::backdrop {
     color: var(--wait);
 }
 #chain {
-    width: min(560px, calc(100vw - 32px));
+    width: min(600px, calc(100vw - 32px));
+}
+#chain[open] {
+    display: flex;
+    flex-direction: column;
 }
 #chain header {
     display: flex;
-    justify-content: space-between;
+    gap: 10px;
+    align-items: baseline;
 }
+#chain-price {
+    font-variant-numeric: tabular-nums;
+}
+#chain-dates {
+    flex: none;
+    display: flex;
+    gap: 6px;
+    margin: 0 -20px;
+    padding: 2px 20px 12px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+}
+#chain-dates:empty {
+    display: none;
+}
+#chain-dates label {
+    position: relative;
+    flex: none;
+    display: grid;
+    min-width: 76px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+}
+#chain-dates input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+#chain-dates b {
+    font-weight: 600;
+}
+#chain-dates span {
+    color: var(--muted);
+    font-size: 12px;
+}
+#chain-dates label:hover {
+    border-color: #3a5468;
+}
+#chain-dates label:has(:checked) {
+    border-color: var(--accent);
+    background: #17354b;
+}
+#chain-dates label:has(:checked) span {
+    color: #b9cbd9;
+}
+#chain-dates label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+/* As high while it loads as with the strikes in it. */
 #chain-rows {
-    max-height: 45vh;
+    position: relative;
+    height: min(430px, 50dvh);
+    margin: 0 -20px;
     overflow: auto;
+    border: solid var(--line);
+    border-width: 1px 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+}
+#chain-rows[inert] table {
+    opacity: 0.45;
 }
 #chain-rows .none {
+    display: grid;
+    place-items: center;
+    height: 100%;
     margin: 0;
     padding: 24px;
     text-align: center;
     color: var(--muted);
 }
-#chain-rows th,
-#chain-rows td {
-    text-align: center;
-    background: var(--raised);
+#chain-rows table {
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
 }
-#chain-rows thead tr:first-child th {
-    border: 0;
+#chain-rows :is(th, td) {
+    padding: 0;
+    text-align: center;
 }
 #chain-rows thead {
     position: sticky;
@@ -835,25 +1130,86 @@ dialog::backdrop {
 }
 #chain-rows thead th {
     position: static;
+    height: 26px;
+    background: none;
+}
+#chain-rows thead tr:first-child th {
+    border: 0;
+    color: var(--text);
+    font-weight: 600;
 }
 #chain-rows tbody th {
     position: static;
     color: var(--text);
+    background: var(--page);
     font-weight: 700;
 }
-#chain-rows .in-the-money {
-    background: #1d2f3d;
+#chain-rows [data-money="call"] .call,
+#chain-rows [data-money="put"] .put {
+    background: #1b2c39;
 }
 #chain-rows td button {
     width: 100%;
-    padding: 3px 0;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+/* As the sides of the order form: the bid sells and the ask buys. */
+#chain-rows .sell {
+    color: #ff7a86;
+}
+#chain-rows .buy {
+    color: #3fcdaf;
+}
+#chain-rows td button:not([data-price]) {
+    color: var(--muted);
+}
+#chain-rows td button:hover {
+    color: #fff;
+    font-weight: 700;
+}
+#chain-rows .sell:hover {
+    background: #c9283a;
+}
+#chain-rows .buy:hover {
+    background: #077a67;
+}
+#chain-rows td button:focus-visible {
+    outline-offset: -2px;
+}
+#chain-rows .now td {
+    height: 26px;
+    border-bottom: 1px solid var(--line);
+    background:
+        linear-gradient(var(--accent), var(--accent)) center / 100% 1px
+        no-repeat;
+}
+#chain-rows .now span {
+    padding: 2px 10px;
+    border-radius: 99px;
+    background: var(--accent);
+    color: #06131d;
+    font-size: 12px;
+    font-weight: 700;
+}
+#chain footer {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 14px;
+}
+#chain footer .help {
+    margin: 0;
+    text-wrap: pretty;
 }
 #chain-more {
-    margin-top: 12px;
+    flex: none;
 }
 .actions {
     display: flex;
-    justify-content: flex-end;
     gap: 8px;
     margin-top: 20px;
 }
@@ -970,19 +1326,84 @@ dialog::backdrop {
     #book-link:empty {
         display: none;
     }
-    #book-rows th,
+    /* A row is a card of two lines, as the table would be cut off. */
+    #book-rows table,
+    #book-rows tbody {
+        display: block;
+    }
+    #book-rows thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    #book-rows tr {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px 8px;
+        align-items: center;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+    }
+    /* Ends the first line. */
+    #book-rows tbody tr::after {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+    }
     #book-rows td {
-        padding: 9px 10px;
+        position: static;
+        order: 2;
+        height: auto;
+        padding: 0;
+        border: 0;
+        color: var(--muted);
+    }
+    #book-rows
+        td:is(.is-symbol, .is-side, .is-quantity, .is-open-profit, .is-status) {
+        order: 0;
+        color: var(--text);
+        font-size: 14px;
+    }
+    #book-rows td:is(.is-open-profit, .is-status, .is-actions, .is-time) {
+        margin-left: auto;
+        text-align: right;
+    }
+    #book-rows td:is(.is-actions, .is-time) {
+        order: 3;
+    }
+    td.is-average-price::before {
+        content: "Average ";
+    }
+    td.is-average-price + .is-price::before {
+        content: "Now ";
+    }
+    #book-rows td .reason {
+        display: block;
+        max-width: 45vw;
+        margin: 0;
+        white-space: normal;
+    }
+    .percent {
+        min-width: 0;
+        margin-left: 6px;
+    }
+    .row-actions button {
+        padding: 6px 12px;
     }
     #ticket {
-        padding: 16px;
+        padding: 16px 16px 0;
     }
-    #ticket-send,
-    .actions button {
-        padding: 11px 14px;
-    }
-    .actions button {
-        flex: 1;
+    /* From the bottom, where the thumb is. */
+    #confirm,
+    #edit,
+    #chain {
+        width: 100%;
+        max-width: none;
+        margin: auto 0 0;
+        border-width: 3px 0 0;
+        border-radius: 16px 16px 0 0;
     }
 }
 

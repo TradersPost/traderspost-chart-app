@@ -4,10 +4,22 @@ import type { AccountBook } from '../traderspost/book.ts'
 import { mayHaveBeenSent, messageOf } from '../traderspost/errors.ts'
 import { MODE_NAMES, type Parts, type Row } from './text.ts'
 
+/** A number to decide by. `note` is what it comes to, colored by `way`. */
+export interface Figure {
+    name: string
+    value: string
+    note?: string
+    way?: string
+}
+
 /** What would happen, as a dry run told it. */
 export interface Preview {
     /** What it is about. */
     head?: Parts | null
+    /** The rest of it, in a line. */
+    about?: string
+    /** What matters most, large. */
+    figures?: (Figure | null)[]
     /** Its details by name. */
     rows?: Row[]
     /** The orders or positions, when there are several. */
@@ -63,6 +75,7 @@ export class Confirmation {
         this.dialog.addEventListener('close', onEnd, { once: true })
         this.isSending = false
         byId('confirm-yes').removeAttribute('aria-busy')
+        this.dialog.dataset.tone = ''
         byId('confirm-title').textContent = title
         byId('confirm-account').textContent = account.label
         byId('confirm-mode').textContent = MODE_NAMES[account.mode] ?? ''
@@ -94,6 +107,7 @@ export class Confirmation {
             byId('confirm-real').hidden = isBlocked || account.mode !== 'live'
             byId('confirm-yes').textContent = action
             byId('confirm-yes').dataset.tone = tone
+            this.dialog.dataset.tone = isBlocked ? '' : tone
             byId<HTMLButtonElement>('confirm-yes').disabled = false
             byId('confirm-yes').hidden = isBlocked
             byId('confirm-no').textContent = isBlocked ? 'Close' : 'Go back'
@@ -110,15 +124,49 @@ export class Confirmation {
         }
     }
 
-    show({ head = null, rows = [], list = [] }: Preview): void {
+    show({
+        head = null,
+        about = '',
+        figures = [],
+        rows = [],
+        list = [],
+    }: Preview): void {
+        const shown = figures.filter(figure => figure !== null)
         byId('confirm-body').replaceChildren(
             ...[
                 head === null ? null : el('p', { className: 'head' }, ...head),
+                about === ''
+                    ? null
+                    : el('p', { className: 'about', textContent: about }),
+                shown.length === 0
+                    ? null
+                    : el(
+                          'dl',
+                          { className: 'figures' },
+                          ...shown.map(({ name, value, note = '', way = '' }) =>
+                              el(
+                                  'div',
+                                  {},
+                                  el('dt', { textContent: name }),
+                                  el('dd', {
+                                      textContent: value,
+                                      data: { way: note === '' ? way : '' },
+                                  }),
+                                  note === ''
+                                      ? null
+                                      : el('dd', {
+                                            className: 'note-of',
+                                            textContent: note,
+                                            data: { way },
+                                        }),
+                              ),
+                          ),
+                      ),
                 rows.length === 0
                     ? null
                     : el(
                           'dl',
-                          {},
+                          { className: 'rows' },
                           ...rows
                               .filter(row => row !== null)
                               .map(([name, ...value]) =>

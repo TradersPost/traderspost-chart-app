@@ -6,7 +6,13 @@ import type {
     EditableField,
     OrderChange,
 } from '../traderspost/capabilities.ts'
-import { FIELD_NAMES, fieldText, fieldValue, orderText } from './text.ts'
+import {
+    FIELD_NAMES,
+    fieldText,
+    fieldValue,
+    headOf,
+    MODE_NAMES,
+} from './text.ts'
 import type { Trader } from './trader.ts'
 
 /** The form to change an open order with. It offers what the broker lets change. */
@@ -53,7 +59,10 @@ export class OrderEditor {
     open(order: Order): void {
         this.order = order
         const { account } = this.book
-        byId('edit-order').textContent = orderText(order)
+        byId('edit-order').replaceChildren(...headOf(order))
+        byId('edit-account').textContent = account.label
+        byId('edit-mode').textContent = MODE_NAMES[account.mode] ?? ''
+        byId('edit-mode').dataset.mode = account.mode
         byId('edit-why').textContent = ''
         byId('edit-fields').replaceChildren(
             ...this.capabilities.editable(account, order).map(field => {
@@ -93,5 +102,6 @@ export class OrderEditor {
             }),
         )
         this.dialog.showModal()
+        this.form.querySelector('input')?.select()
     }
 }

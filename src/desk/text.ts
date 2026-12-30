@@ -25,6 +25,26 @@ export const DURATION_NAMES: Record<string, string> = {
     ioc: 'Immediate or cancel',
     fok: 'Fill or kill',
 }
+/** The statuses that say too little to a trader. The others are said as they are. */
+const STATUS_NAMES: Record<string, string> = {
+    new: 'Working',
+    held: 'Waiting',
+    awaiting_parent_order: 'Waiting',
+    partial: 'Partly filled',
+    partial_filled: 'Partly filled',
+    partially_filled: 'Partly filled',
+    partially_filled_canceled: 'Partly filled, canceled',
+    executed: 'Filled',
+}
+const STATUS_WAYS: Record<string, string> = {
+    Working: 'on',
+    'Partly filled': 'on',
+    Filled: 'up',
+    Rejected: 'down',
+    Failed: 'down',
+    Error: 'down',
+}
+export const EXIT_NAMES = { profit: 'Take profit', loss: 'Stop loss' } as const
 export const MODE_NAMES: Record<string, string> = {
     live: 'Live',
     paper: 'Paper',
@@ -38,13 +58,28 @@ export const LINK_NOTES: Record<string, string> = {
     elsewhere: 'Live updates moved to another tab',
 }
 
-export const when = (at: number) =>
-    at === 0
-        ? '–'
-        : new Intl.DateTimeFormat(undefined, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-          }).format(at)
+/** The time, with the day when it was not today and the year when it was not this one. */
+export function when(at: number, now = new Date()): string {
+    if (at === 0) {
+        return '–'
+    }
+    const then = new Date(at)
+    const isThisYear = then.getFullYear() === now.getFullYear()
+    const day: Intl.DateTimeFormatOptions =
+        then.toDateString() === now.toDateString()
+            ? {}
+            : {
+                  month: 'short',
+                  day: 'numeric',
+                  ...(isThisYear ? {} : { year: 'numeric' }),
+              }
+
+    return new Intl.DateTimeFormat(undefined, {
+        ...day,
+        hour: 'numeric',
+        minute: '2-digit',
+    }).format(at)
+}
 export const words = (text: string) => capitalized(text.replaceAll('_', ' '))
 export const priceOrNone = (price: string | number | null | undefined) =>
     price == null ? '–' : priceText(price)
@@ -84,6 +119,18 @@ export function trailText({
         ? `${percent}% trail`
         : `${priceText(price ?? '')} trail`
 }
+
+/** The price an order waits for. */
+export const waitsFor = (order: Order): string =>
+    [
+        order.stopPrice === null ? null : priceText(order.stopPrice),
+        order.limitPrice === null
+            ? null
+            : `${order.stopPrice === null ? '' : 'limit '}${priceText(order.limitPrice)}`,
+        order.stopPrice === null ? trailText(order) : null,
+    ]
+        .filter(Boolean)
+        .join(', ') || '–'
 
 /** An order in one line, as "Buy 2 MNQH2027, limit 27,700.00". */
 export function orderText(order: Order): string {
@@ -131,31 +178,14 @@ export const headOf = (one: Order | HeldPosition): Parts => [
 ]
 export const typeOf = (order: Order): string =>
     TYPE_NAMES[order.type] ?? words(order.type)
-/** The prices an order waits for, by name. */
-export const priceRows = (order: Order): Row[] => [
-    order.stopPrice === null
-        ? null
-        : ['Stop price', priceText(order.stopPrice)],
-    order.limitPrice === null
-        ? null
-        : ['Limit price', priceText(order.limitPrice)],
-    trailText(order) === null ? null : ['Trail', trailText(order) ?? ''],
-]
-export const durationRow = (order: Order): Row => [
-    'Duration',
-    `${DURATION_NAMES[order.timeInForce] ?? words(order.timeInForce)}${order.extendedHours ? ', also outside regular hours' : ''}`,
-]
-/** One of several orders, in a line. */
-export const orderParts = (order: Order): Parts => [
+export const durationText = (order: Order): string =>
+    `${DURATION_NAMES[order.timeInForce] ?? words(order.timeInForce)}${order.extendedHours ? ', also outside regular hours' : ''}`
+/** One of several orders, in a line, by the name of what it does. */
+export const orderParts = (order: Order, name = typeOf(order)): Parts => [
     el('span', {}, ...headOf(order)),
     el('span', {
         className: 'about',
-        textContent: [
-            typeOf(order),
-            ...priceRows(order).flatMap(row =>
-                row === null ? [] : [String(row[1])],
-            ),
-        ].join(' '),
+        textContent: [name, waitsFor(order).replace('–', '')].join(' ').trim(),
     }),
 ]
 export const profitCell = (profit: number | null) =>
@@ -170,3 +200,24 @@ export const sideOf = ({ side }: { side: string }) =>
         textContent: capitalized(side),
         data: { way: ['buy', 'long'].includes(side) ? 'up' : 'down' },
     })
+export function statusOf({ status }: Order): HTMLElement {
+    const name = STATUS_NAMES[status] ?? words(status)
+
+    return el('span', {
+        className: 'status',
+        textContent: name,
+        data: { state: STATUS_WAYS[name] ?? '' },
+    })
+}
+
+/** From here on a day comes back in the list with another year. */
+const NEXT_YEAR_DAYS = 330
+
+/** The day of an expiration, as short as it can be told from the others. */
+export const expirationText = (date: string, days: number): string =>
+    new Intl.DateTimeFormat(undefined, {
+        month: 'short',
+        day: 'numeric',
+        ...(days >= NEXT_YEAR_DAYS ? { year: 'numeric' } : {}),
+        timeZone: 'UTC',
+    }).format(new Date(`${date}T00:00:00Z`))

@@ -179,121 +179,60 @@
             <form id="ticket" aria-label="Order form">
                 <header>
                     <h2 id="ticket-symbol"></h2>
-                    <button type="button" id="ticket-hide" class="link">
-                        Hide
-                    </button>
+                    <span id="ticket-price"></span>
+                    <button type="button" id="ticket-hide" class="icon" aria-label="Hide the order form">×</button>
                 </header>
                 <div class="whose">
                     <span id="ticket-account"></span>
                     <span id="ticket-mode" data-mode=""></span>
                 </div>
                 <p id="ticket-about"></p>
-                <button
-                    type="button"
-                    id="ticket-back"
-                    class="link"
-                    hidden
-                ></button>
+                <button type="button" id="ticket-back" class="link" hidden></button>
+                <p id="ticket-held"></p>
                 <p id="ticket-why" role="status"></p>
                 <button type="button" id="ticket-allow" class="link" hidden>
                     Sign in again to allow it
                 </button>
                 <fieldset id="ticket-fields">
                     <div id="sides" role="radiogroup" aria-label="Side">
-                        <label
-                            ><input
-                                type="radio"
-                                name="side"
-                                value="buy"
-                                checked
-                            />Buy</label
-                        >
-                        <label
-                            ><input
-                                type="radio"
-                                name="side"
-                                value="sell"
-                            />Sell</label
-                        >
+                        <label><input type="radio" name="side" value="buy" checked />Buy</label>
+                        <label><input type="radio" name="side" value="sell" />Sell</label>
                     </div>
-                    <label class="field"
-                        >Order type<select name="type"></select
-                    ></label>
-                    <label class="field"
-                        >Quantity<input
-                            type="text"
-                            name="quantity"
-                            inputmode="decimal"
-                            autocomplete="off"
-                            required
-                    /></label>
-                    <div id="field-risk">
-                        <label class="field"
-                            >Or size it by risk (optional)<input
-                                type="text"
-                                name="risk"
-                                inputmode="decimal"
-                                autocomplete="off"
-                                placeholder="Most you want to lose"
-                                aria-describedby="ticket-size"
-                        /></label>
-                        <p id="ticket-size" role="status"></p>
+                    <label class="field">Order type<select name="type"></select></label>
+                    <div class="pair">
+                        <div id="field-stop"><label class="field"
+>Stop price<input type="text" name="stop" inputmode="decimal" autocomplete="off" /></label></div>
+                        <div id="field-limit"><label class="field"
+>Limit price<input type="text" name="limit" inputmode="decimal" autocomplete="off" /></label></div>
                     </div>
-                    <label class="field" id="field-stop"
-                        >Stop price<input
-                            type="text"
-                            name="stop"
-                            inputmode="decimal"
-                            autocomplete="off"
-                    /></label>
-                    <label class="field" id="field-limit"
-                        >Limit price<input
-                            type="text"
-                            name="limit"
-                            inputmode="decimal"
-                            autocomplete="off"
-                    /></label>
-                    <div id="field-distance">
+                    <div id="field-distance" class="pair">
+                        <label class="field">Trail by<select name="trail">
+                            <option value="amount">Price distance</option>
+                            <option value="percent">Percent</option>
+                        </select></label>
                         <label class="field"
-                            >Trail by<select name="trail">
-                                <option value="amount">Price distance</option>
-                                <option value="percent">Percent</option>
-                            </select></label
-                        >
-                        <label class="field"
-                            >Distance<input
-                                type="text"
-                                name="distance"
-                                inputmode="decimal"
-                                autocomplete="off"
-                        /></label>
+>Distance<input type="text" name="distance" inputmode="decimal" autocomplete="off" /></label>
                     </div>
-                    <label class="field"
-                        >Duration<select name="duration"></select
-                    ></label>
-                    <label class="check" id="ticket-extended"
-                        ><input type="checkbox" name="extended" />Also outside
-                        regular hours</label
-                    >
-                    <div id="ticket-exits">
+                    <div class="pair">
                         <label class="field"
-                            >Take profit price (optional)<input
-                                type="text"
-                                name="profit"
-                                inputmode="decimal"
-                                autocomplete="off"
-                        /></label>
-                        <label class="field"
-                            >Stop loss price (optional)<input
-                                type="text"
-                                name="loss"
-                                inputmode="decimal"
-                                autocomplete="off"
-                        /></label>
+>Quantity<input type="text" name="quantity" inputmode="decimal" autocomplete="off" required /></label>
+                        <div id="field-risk"><label class="field"
+>Or risk at most<input type="text" name="risk" inputmode="decimal" autocomplete="off" placeholder="Optional" aria-describedby="ticket-size" /></label></div>
                     </div>
+                    <p id="ticket-size" role="status"></p>
+                    <div id="ticket-exits" class="pair">
+                        <div><label class="field"
+>Take profit<input type="text" name="profit" inputmode="decimal" autocomplete="off" placeholder="Optional" aria-describedby="ticket-profit" /></label><span id="ticket-profit" class="comes-to"></span></div>
+                        <div><label class="field"
+>Stop loss<input type="text" name="loss" inputmode="decimal" autocomplete="off" placeholder="Optional" aria-describedby="ticket-loss" /></label><span id="ticket-loss" class="comes-to"></span></div>
+                    </div>
+                    <label class="field">Duration<select name="duration"></select></label>
+                    <label class="check" id="ticket-extended"><input type="checkbox" name="extended" />Also outside regular hours</label>
                     <dl id="ticket-sums"></dl>
                     <p id="ticket-warn" role="status"></p>
-                    <button type="submit" id="ticket-send"></button>
+                    <div class="send">
+                        <button type="submit" id="ticket-send"></button>
+                    </div>
                 </fieldset>
             </form>
         </main>
@@ -301,7 +240,11 @@
         <dialog id="edit" aria-labelledby="edit-title">
             <form id="edit-form">
                 <h2 id="edit-title">Edit order</h2>
-                <p id="edit-order"></p>
+                <div class="whose">
+                    <span id="edit-account"></span>
+                    <span id="edit-mode" data-mode=""></span>
+                </div>
+                <p id="edit-order" class="head"></p>
                 <div id="edit-fields"></div>
                 <p id="edit-why" role="alert"></p>
                 <div class="actions">
@@ -313,20 +256,24 @@
         <dialog id="chain" aria-labelledby="chain-title">
             <header>
                 <h2 id="chain-title"></h2>
-                <button type="button" id="chain-close" class="link">
-                    Close
-                </button>
+                <span id="chain-price"></span>
+                <button type="button" id="chain-close" class="icon" aria-label="Close the options">×</button>
             </header>
-            <div class="whose"><span id="chain-account"></span></div>
-            <label class="field"
-                >Expiration<select id="chain-date"></select
-            ></label>
-            <p class="help">
-                Choose an ask to buy or a bid to sell. Nothing is sent until you
-                review the order.
-            </p>
+            <div class="whose">
+                <span id="chain-account"></span>
+                <span id="chain-mode" data-mode=""></span>
+            </div>
+            <div id="chain-dates" role="radiogroup" aria-label="Expiration"></div>
             <div id="chain-rows"></div>
-            <button type="button" id="chain-more" hidden>More strikes</button>
+            <footer>
+                <p class="help">
+                    Choose an ask to buy or a bid to sell, and review the order
+                    before it is sent. Shaded contracts are in the money.
+                </p>
+                <button type="button" id="chain-more" hidden>
+                    More strikes
+                </button>
+            </footer>
         </dialog>
         <dialog id="confirm" aria-labelledby="confirm-title">
             <h2 id="confirm-title"></h2>

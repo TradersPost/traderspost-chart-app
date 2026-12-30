@@ -3,6 +3,7 @@ import type { Draft, DraftPrice } from '../desk/ticket.ts'
 import { amountText, capitalized, moneyText, priceText } from '../format.ts'
 import type { HeldPosition } from '../traderspost/book.ts'
 import type { EditableField } from '../traderspost/capabilities.ts'
+import { exitKind } from '../traderspost/orders.ts'
 
 export const COLORS = {
     up: '#089981',
@@ -113,16 +114,9 @@ export function orderLines(
         order.notional === null
             ? amountText(left)
             : `$${priceText(order.notional)}`
-    const entry = exited?.averageEntryPrice ?? null
-    // A limit that gives up a loss is no take profit.
-    const isProfit =
-        exited !== null &&
-        order.type === 'limit' &&
-        (entry === null ||
-            (exited.side === 'long'
-                ? Number(order.limitPrice) > Number(entry)
-                : Number(order.limitPrice) < Number(entry)))
-    const isLoss = exited !== null && order.stopPrice !== null
+    const exits = exitKind(order, exited)
+    const isProfit = exits === 'profit'
+    const isLoss = exits === 'loss'
     const nameOf = (kind: string) =>
         isProfit
             ? `Take profit ${size}`

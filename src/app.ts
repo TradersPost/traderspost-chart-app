@@ -35,7 +35,7 @@ export async function start(scopes: Scope[]): Promise<void> {
     chooseFeed()
 
     const book = new AccountBook(stream)
-    const quote = new Quote(() => desk.ticket.tick())
+    const quote = new Quote(() => ticked())
     const chain = new OptionChain({
         quotesOf: (account, symbols, onQuote) =>
             stream.quotes(account.id, symbols, onQuote),
@@ -52,6 +52,11 @@ export async function start(scopes: Scope[]): Promise<void> {
         priceNow: () => quote.price,
         pointValue: pointValueNow,
     })
+    /** The price of the charted symbol moved. */
+    const ticked = () => {
+        desk.ticket.tick()
+        chain.tick()
+    }
     const priceMenu = new PriceMenu(desk.ticket)
     const positionMenu = new PositionMenu(desk.actionsOf)
     const overlay: TradeOverlay = new TradeOverlay(book, {
@@ -87,7 +92,7 @@ export async function start(scopes: Scope[]): Promise<void> {
         // A price of the symbol before means nothing here.
         onSwitch: () => overlay.untap(),
         onBar: bar => {
-            desk.ticket.tick()
+            ticked()
             if (!stream.quoting.has(book.account.id ?? '')) {
                 book.priced(book.ticker.symbol, bar.close)
             }

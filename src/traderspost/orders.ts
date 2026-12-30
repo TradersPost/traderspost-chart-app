@@ -27,6 +27,33 @@ export const isWorking = (order: Order): boolean =>
         order.replacedAt,
     ].every(end => end === null)
 
+/** Whether an order takes the profit or stops the loss of the position it gets out of, `exited`. Null for any other order. */
+export function exitKind(
+    order: Order,
+    exited: Pick<Position, 'side' | 'averageEntryPrice'> | null,
+): 'profit' | 'loss' | null {
+    if (exited === null) {
+        return null
+    }
+    if (order.stopPrice !== null) {
+        return 'loss'
+    }
+    const entry = exited.averageEntryPrice ?? null
+    // A limit that gives up a loss is no take profit.
+    const isProfit =
+        order.type === 'limit' &&
+        (entry === null ||
+            (exited.side === 'long'
+                ? Number(order.limitPrice) > Number(entry)
+                : Number(order.limitPrice) < Number(entry)))
+
+    return isProfit ? 'profit' : null
+}
+
+/** The orders that still work in an order and its exits: the entry of a bracket can be filled while its exits wait. */
+export const workingIn = (order: Order): Order[] =>
+    withLegs(order).filter(isWorking)
+
 export const orderTime = (order: Order): number =>
     (
         order.filledAt ??

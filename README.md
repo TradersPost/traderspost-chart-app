@@ -10,6 +10,10 @@ A trading chart with live candles, your positions and orders on it, and an order
 > **A demo, not trading advice.** It can place real orders if you allow live trading. Try it with a paper account, read the code before you
 > trust it with money, and use it at your own risk.
 
+[Try it](#try-it-in-a-minute) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
+[Make it yours](#make-it-yours) · [The SDK in it](#what-it-shows-of-the-sdk) · [How it works](#how-it-works) ·
+[When something is off](#when-something-is-off)
+
 ## Try it in a minute
 
 You need [Node](https://nodejs.org) 24 or newer, and no account:
@@ -23,6 +27,13 @@ npm run demo
 
 Open http://127.0.0.1:8899 and choose "Sign in to TradersPost", then "Allow". The accounts, prices and orders are invented and gone when you stop it.
 
+Then try this:
+
+1. Choose **Trade**, enter a quantity, a take profit and a stop loss, and review the order. Nothing is sent before you confirm it.
+2. Drag the take profit or stop loss on the chart to another price, or cancel it with its ×.
+3. Search for `AAPL` and choose **Options** to pick a contract by its bid or ask.
+4. Scroll the chart back in time: older candles load as you go.
+
 ## Use it with your TradersPost account
 
 ```bash
@@ -30,18 +41,50 @@ npm run dev
 ```
 
 Open http://127.0.0.1:8899 and sign in on TradersPost. There is no key to create and nothing to configure: the app registers itself and never
-sees your password. It asks for paper trading only, unless you tick "Also allow trading with real money".
+sees your password.
+
+![The sign-in screen: a market of candles in 3D, with a trade, its take profit and its stop loss](docs/sign-in.png)
+
+It asks for as little as it needs, and TradersPost shows you the list before you allow it:
+
+| Permission            | For                                               |
+| --------------------- | ------------------------------------------------- |
+| `read:account`        | Your broker accounts                              |
+| `read:trading`        | Positions, orders and balances                    |
+| `write:trading:paper` | Orders in paper accounts                          |
+| `stream:market`       | Live candles and quotes                           |
+| `stream:trading`      | Live changes of positions and orders              |
+| `write:trading:live`  | Orders with real money, **only when you tick it** |
 
 **The public API is not open to everyone yet.** Until it is, use `npm run demo`. The [documentation](https://docs.traderspost.io) has the news.
 
 ## What it does
 
-- Live candles for stocks, crypto, forex, futures and options, with older ones as you scroll back
-- Positions, orders and fills on the chart: drag an order to change it, or cancel and close with the × on its line
-- An order form with market, limit, stop, stop limit and trailing stop orders, take profit and stop loss, and sizing by risk
-- An option chain with live prices
-- Account value, open profit and buying power, live
-- A preview from the broker before anything is sent
+**The chart** has live candles for stocks, crypto, forex, futures and options, from one minute to one month, with drawing tools and older candles
+as you scroll back. The address of the page holds the symbol and the timeframe, so a chart can be bookmarked.
+
+**Your trades are on it.** Positions, open orders and fills are drawn where they happened. Drag an order to change it, and cancel or close with the
+× on its line.
+
+**The order form** takes market, limit, stop, stop limit and trailing stop orders, as far as the broker does, with a take profit and a stop loss.
+Give the most you want to risk and it works out the quantity. It shows what the order can make and lose, and warns when an exit is on the wrong side.
+
+**Every order is reviewed first.** The broker is asked for a preview, and nothing is sent until you confirm it:
+
+![The review of a buy order: its value, and what its take profit makes and its stop loss loses](docs/review.png)
+
+**Options** have a chain with live prices. Choose an ask to buy or a bid to sell, and the order form opens with that contract:
+
+![The option chain of a stock, with bids and asks of calls and puts beside each strike](docs/options.png)
+
+**The account** is below the chart: its value, open profit and buying power, live, and lists of positions, open orders and closed orders, with
+"Close all" and "Cancel all".
+
+**It works on a phone** too:
+
+|                                                Chart                                                 |                                  Order form                                  |                                        Review                                         |
+| :--------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------: |
+| <img src="docs/phone-chart.png" width="250" alt="The chart on a phone, with the positions below it"> | <img src="docs/phone-order.png" width="250" alt="The order form on a phone"> | <img src="docs/phone-review.png" width="250" alt="The review of an order on a phone"> |
 
 ## Make it yours
 
@@ -59,7 +102,63 @@ To put it online:
 2. Serve it over `https` at the root of a domain. It registers that address with TradersPost by itself at the first sign-in.
 3. Give it your own logo (`src/assets/`; the TradersPost ones are trademarks) and your own name (`APP_NAME` in [`session.ts`](src/traderspost/session.ts), which people see when they sign in), and keep the Vela mark on the chart and the `NOTICE.txt` in the build.
 
+## Find your way in the code
+
+It is plain TypeScript with [Vite](https://vite.dev), without a framework.
+
+| Folder                                | What is in it                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| [`src/traderspost/`](src/traderspost) | All use of the API: sign-in, client, streams, candles, orders, positions |
+| [`src/chart/`](src/chart)             | The chart, where its candles come from, and the price in the header      |
+| [`src/trades/`](src/trades)           | Positions, orders and fills drawn on the chart                           |
+| [`src/desk/`](src/desk)               | The lists, the order form, the option chain and the reviews              |
+| [`src/symbols/`](src/symbols)         | The symbol search                                                        |
+| [`src/welcome/`](src/welcome)         | The 3D scene behind the sign-in                                          |
+| [`mock/`](mock)                       | A stand-in for the API with invented data, for the demo and the tests    |
+| [`test/`](test), [`e2e/`](e2e)        | Unit tests, and tests of the built app in a browser                      |
+
+| Command            | What it does                                                                       |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `npm run demo`     | Runs the app with invented accounts                                                |
+| `npm run dev`      | Runs it with your TradersPost account                                              |
+| `npm run check`    | Lint, types, unit tests and build                                                  |
+| `npm run test:e2e` | The browser tests. The first time, run `npx playwright install chromium` before it |
+| `npm run format`   | Formats the code                                                                   |
+| `npm run build`    | Makes the files to put online, in `dist/`                                          |
+
 ## What it shows of the SDK
+
+This is the heart of it: a client, a preview, an order, and its changes as they happen.
+
+```ts
+import { createClient, OrderSide, OrderType } from '@traderspost/sdk'
+
+const client = createClient({ tokenProvider: () => session.token() })
+const order = {
+    id: accountId,
+    body: {
+        symbol: 'BTC-USD',
+        side: OrderSide.Buy,
+        orderType: OrderType.Limit,
+        quantity: '0.1',
+        limitPrice: '60000',
+    },
+}
+
+// What it would do, without sending it.
+const { estimated, warnings } = await client.orders.previewCreate(order)
+
+// Once the person agrees.
+const sent = await client.orders.create(order)
+
+// And what becomes of it.
+const stream = client.stream()
+stream.subscribe({ channels: ['orders'], accounts: [accountId] })
+stream.on('*', event => console.log(event))
+await stream.start()
+```
+
+The app has the rest, which a real one needs:
 
 |                                         | SDK                                                 | Here                                                                       |
 | --------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------- |
@@ -97,6 +196,17 @@ it is. Only when a broker has history but no live candles, the newest are read e
 - A take profit or stop loss cannot be added to a position that is already open, as a pair that cancels each other. Send them with the entry.
 - Sizing by risk does not count fees, or a fill past the stop loss.
 - To use another API address, copy the line in [`.env`](.env) to `.env.local` and change it there.
+
+## When something is off
+
+| What you see                                 | What to do                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `Port 8899 is already in use`                | `npm run dev` and `npm run demo` use the same port. Stop the other one first                    |
+| You have to sign in again in a new tab       | That is on purpose: a sign-in belongs to its tab                                                |
+| "Live in another tab"                        | An account has one live stream at a time. Go back to this tab to take it over                   |
+| Market data from TradersPost                 | Your broker has none for this symbol, or did not answer                                         |
+| "It is not clear if this went through"       | No answer came back. Look at your orders and positions before you try again                     |
+| "This app may not trade with real money yet" | Real money was not allowed at the sign-in. Choose "Sign in again to allow it" in the order form |
 
 ## Contributing
 

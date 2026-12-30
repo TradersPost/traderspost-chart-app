@@ -1,6 +1,6 @@
 import type { Order } from '@traderspost/sdk'
 import { byId, el } from '../dom.ts'
-import { amountText, priceText } from '../format.ts'
+import { amountText } from '../format.ts'
 import type { Account, Instrument } from '../traderspost/accounts.ts'
 import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import type { Capabilities } from '../traderspost/capabilities.ts'
@@ -19,13 +19,28 @@ import {
     profitText,
     sideOf,
     sizeOf,
-    trailText,
+    statusOf,
     typeOf,
+    waitsFor,
     wayOf,
     when,
     words,
 } from './text.ts'
 import type { Trader } from './trader.ts'
+
+/** How far the price went from the average price, in the way of the position. */
+function percentText(position: HeldPosition, price: number | null): string {
+    const entry = Number(position.averageEntryPrice ?? 0)
+    if (price === null || !(entry > 0)) {
+        return ''
+    }
+    const percent =
+        ((price - entry) / entry) * (position.side === 'short' ? -100 : 100)
+
+    const text = Math.abs(percent).toFixed(2)
+
+    return `${Number(text) === 0 ? '' : percent < 0 ? '−' : '+'}${text}%`
+}
 
 /** Why nothing is shown, and what to do about it. */
 export function reasonOf(error: unknown, account: Account): string {
@@ -44,10 +59,14 @@ interface Tab<T> {
     /** The rest of its name, where there is room. */
     more?: string
     empty: string
+    /** What will be here. */
+    hint: string
     rows: () => T[]
     /** One that starts with # is of numbers. */
     heads: string[]
     cells: (row: T) => (Node | string)[]
+    /** What a row says that is not of the row itself. */
+    also?: (row: T) => string
     /** What can be done with all of them. */
     all?: [name: string, run: () => void]
 }
@@ -89,6 +108,7 @@ export class BookTable {
             positions: {
                 name: 'Positions',
                 empty: 'No open positions',
+                hint: 'What you buy or sell short is here, with its profit as the price moves.',
                 rows: () =>
                     [...book.positions.values()].sort((a, b) =>
                         a.symbol.localeCompare(b.symbol),
@@ -142,14 +162,15 @@ export class BookTable {
                 name: 'Open',
                 more: ' orders',
                 empty: 'No open orders',
+                hint: 'Orders that wait for their price are here and on the chart.',
                 rows: () => book.working,
+                also: (order: Order) => trader.nameOf(order),
                 heads: [
                     'Symbol',
                     'Side',
                     'Type',
-                    '#Filled',
-                    '#Stop',
-                    '#Limit',
+                    '#Quantity',
+                    '#Price',
                     'Duration',
                     'Status',
                     '',
@@ -157,15 +178,14 @@ export class BookTable {
                 cells: (order: Order) => [
                     this.symbolOf(order),
                     sideOf(order),
-                    typeOf(order),
-                    `${amountText(order.filledQuantity)} of ${sizeOf(order)}`,
-                    order.stopPrice === null
-                        ? (trailText(order) ?? '–')
-                        : priceText(order.stopPrice),
-                    priceOrNone(order.limitPrice),
+                    trader.nameOf(order),
+                    Number(order.filledQuantity) > 0
+                        ? `${amountText(order.filledQuantity)} of ${sizeOf(order)}`
+                        : sizeOf(order),
+                    waitsFor(order),
                     DURATION_NAMES[order.timeInForce] ??
                         words(order.timeInForce),
-                    words(order.status),
+                    statusOf(order),
                     el(
                         'span',
                         { className: 'row-actions' },
@@ -189,6 +209,7 @@ export class BookTable {
                 name: 'Closed',
                 more: ' orders',
                 empty: 'No closed orders',
+                hint: 'Orders that filled, were canceled or were refused are here.',
                 rows: () => book.past,
                 heads: [
                     'Symbol',
@@ -208,7 +229,7 @@ export class BookTable {
                     el(
                         'span',
                         {},
-                        words(order.status),
+                        statusOf(order),
                         order.rejectReason
                             ? el('span', {
                                   className: 'reason',
@@ -285,10 +306,11 @@ export class BookTable {
         about: string,
         onclick: (event: MouseEvent) => void,
     ): HTMLElement {
+        const isMore = text === 'More'
         const node = el('button', {
             type: 'button',
-            className: 'link',
-            textContent: text,
+            textContent: isMore ? '⋯' : text,
+            title: isMore ? text : '',
             onclick,
         })
         node.setAttribute('aria-label', `${text}: ${about}`)
@@ -312,6 +334,14 @@ export class BookTable {
                     ? profitText(profit)
                     : priceOrNone(this.book.priceOf(now))
             cell.dataset.way = wayOf(profit)
+            if (kind === 'profit') {
+                cell.append(
+                    el('span', {
+                        className: 'percent',
+                        textContent: percentText(now, this.book.priceOf(now)),
+                    }),
+                )
+            }
         })
 
         return cell
@@ -323,7 +353,8 @@ export class BookTable {
         const isFolded = document.body.classList.contains('book-folded')
         byId('book-fold').textContent = isFolded ? 'Show' : 'Hide'
         byId('book-fold').setAttribute('aria-expanded', String(!isFolded))
-        const { rows, heads, cells, empty, all } = this.tabs[this.tab]
+        const { rows, heads, cells, also, empty, hint, all } =
+            this.tabs[this.tab]
         const found = rows()
         for (const [key, tab] of Object.entries(this.tabs)) {
             const node = byId(`tab-${key}`)
@@ -345,6 +376,7 @@ export class BookTable {
             book.read,
             book.account?.id,
             this.capabilities.version,
+            also === undefined ? null : found.map(also),
             found.map(
                 ({ unrealizedPl, currentPrice, marketValue, ...row }) => row,
             ),
@@ -356,15 +388,20 @@ export class BookTable {
                 ?.dataset.focus
             byId('book-rows').replaceChildren(
                 found.length === 0
-                    ? el('p', {
-                          className: 'none',
-                          textContent:
-                              book.read === 'failed'
-                                  ? reasonOf(book.error, book.account)
-                                  : book.read === 'loading'
-                                    ? 'Loading'
-                                    : empty,
-                      })
+                    ? book.read === 'ready'
+                        ? el(
+                              'div',
+                              { className: 'none' },
+                              el('strong', { textContent: empty }),
+                              el('p', { textContent: hint }),
+                          )
+                        : el('p', {
+                              className: 'none',
+                              textContent:
+                                  book.read === 'failed'
+                                      ? reasonOf(book.error, book.account)
+                                      : 'Loading',
+                          })
                     : this.table(heads, found.map(cells)),
             )
             if (focused !== undefined) {
@@ -381,21 +418,26 @@ export class BookTable {
     }
 
     table(heads: string[], rows: (Node | string)[][]): HTMLElement {
-        const isNumber = heads.map(head => head.startsWith('#'))
+        const classes = heads.map(
+            head =>
+                `${head.startsWith('#') ? 'number ' : ''}is-${head.replace('#', '').toLowerCase().replace(' ', '-') || 'actions'}`,
+        )
 
         return el(
             'table',
-            {},
+            // On a phone the rows are cards, and a browser then no longer takes this for a table by itself.
+            { role: 'table' },
             el(
                 'thead',
-                {},
+                { role: 'rowgroup' },
                 el(
                     'tr',
-                    {},
+                    { role: 'row' },
                     ...heads.map((head, i) =>
                         el('th', {
                             scope: 'col',
-                            className: isNumber[i] === true ? 'number' : '',
+                            role: 'columnheader',
+                            className: classes[i] ?? '',
                             textContent: head.replace('#', ''),
                         }),
                     ),
@@ -403,18 +445,15 @@ export class BookTable {
             ),
             el(
                 'tbody',
-                {},
+                { role: 'rowgroup' },
                 ...rows.map(row =>
                     el(
                         'tr',
-                        {},
+                        { role: 'row' },
                         ...row.map((cell, i) =>
                             el(
                                 'td',
-                                {
-                                    className:
-                                        isNumber[i] === true ? 'number' : '',
-                                },
+                                { role: 'cell', className: classes[i] ?? '' },
                                 cell,
                             ),
                         ),

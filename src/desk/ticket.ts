@@ -8,7 +8,7 @@ import type {
     TimeInForceInput,
 } from '@traderspost/sdk'
 import { byId, el } from '../dom.ts'
-import { moneyText } from '../format.ts'
+import { moneyText, priceText } from '../format.ts'
 import type { Account, Instrument } from '../traderspost/accounts.ts'
 import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import type { Capabilities } from '../traderspost/capabilities.ts'
@@ -19,9 +19,13 @@ import {
     DURATION_NAMES,
     floorText,
     MODE_NAMES,
+    positionText,
+    priceOrNone,
+    profitCell,
     profitText,
     signedText,
     TYPE_NAMES,
+    wayOf,
     words,
 } from './text.ts'
 import type { Trader } from './trader.ts'
@@ -110,17 +114,22 @@ export class Ticket {
         })
         this.form.addEventListener('submit', event => {
             event.preventDefault()
-            this.trader.order(this.body(), () => {
-                // They are lines of the order now, and not of the next one.
-                for (const name of [
-                    'stop',
-                    'limit',
-                    'profit',
-                    'loss',
-                ] as const) {
-                    this.setPrice(name, null)
-                }
-            })
+            const draft = this.draft()
+            this.trader.order(
+                this.body(),
+                () => {
+                    // They are lines of the order now, and not of the next one.
+                    for (const name of [
+                        'stop',
+                        'limit',
+                        'profit',
+                        'loss',
+                    ] as const) {
+                        this.setPrice(name, null)
+                    }
+                },
+                { worth: this.worthOf(draft) },
+            )
         })
         byId('trade').addEventListener('click', () => {
             this.toggle()
@@ -149,6 +158,7 @@ export class Ticket {
             this.trade(this.charted),
         )
         byId('ticket-hide').addEventListener('click', hide)
+        book.onChange(() => this.drawHeld())
     }
 
     get elements(): TicketFields {
@@ -437,7 +447,55 @@ export class Ticket {
             (this.can?.supportedOrderTypes.length ?? 0) === 0
         byId('ticket-send').textContent = `Review ${elements.side.value} order`
         byId('ticket-send').dataset.side = elements.side.value
+        const price =
+            this.instrument === this.charted ? this.#on.priceNow() : null
+        byId('ticket-price').textContent =
+            price === null ? '' : priceText(price)
+        this.drawHeld()
         this.#on.onDraft()
+    }
+
+    /** What is held of it already, as an order the other way gets out of that. */
+    drawHeld(): void {
+        const held =
+            this.instrument === null
+                ? undefined
+                : this.book.positions.get(keyOfPosition(this.instrument))
+        byId('ticket-held').replaceChildren(
+            ...(held === undefined
+                ? []
+                : [
+                      el('span', {
+                          textContent: `${positionText(held).replace(` ${held.symbol}`, '')} at ${priceOrNone(held.averageEntryPrice)}`,
+                      }),
+                      profitCell(this.book.profitOf(held)),
+                  ]),
+        )
+    }
+
+    /** The price an order gets in at, as far as that is known. */
+    entryOf(draft: Draft): number | null {
+        const hasOwnPrice = ['limit', 'stop', 'stop_limit'].includes(
+            this.elements.type.value,
+        )
+
+        return hasOwnPrice ? draft.entry : this.#on.priceNow()
+    }
+
+    /** What the order that is written makes at a price. */
+    worthOf(draft: Draft | null): (price: number) => number | null {
+        const entry = draft === null ? null : this.entryOf(draft)
+
+        return price => {
+            const unit =
+                draft === null || entry === null
+                    ? null
+                    : this.unitProfit(draft, entry, price)
+
+            return unit === null || draft?.quantity == null
+                ? null
+                : unit * draft.quantity
+        }
     }
 
     /** The price moved, which the size and the labels of a new order go by. */
@@ -483,13 +541,12 @@ export class Ticket {
         byId('ticket-size').textContent = ''
         byId('ticket-sums').replaceChildren()
         byId('ticket-warn').textContent = ''
+        this.comesTo('profit', null)
+        this.comesTo('loss', null)
         if (draft === null) {
             return
         }
-        const hasOwnPrice = ['limit', 'stop', 'stop_limit'].includes(
-            elements.type.value,
-        )
-        const entry = hasOwnPrice ? draft.entry : this.#on.priceNow()
+        const entry = this.entryOf(draft)
         const worth = (price: number | null) =>
             entry === null || price === null
                 ? null
@@ -507,46 +564,81 @@ export class Ticket {
             byId('ticket-size').textContent = why
         }
         const quantity = Number(this.value('quantity'))
-        if (!(quantity > 0)) {
-            return
-        }
+        const warnings = this.wrongSides(draft, entry)
+        const isSized = quantity > 0
+        byId('ticket-warn').textContent = [
+            ...warnings,
+            isSized ? this.shortOf(draft, entry, quantity) : '',
+        ]
+            .filter(Boolean)
+            .join(' ')
+        this.comesTo(
+            'profit',
+            isSized && profit !== null && profit > 0 ? profit * quantity : null,
+        )
+        this.comesTo(
+            'loss',
+            isSized && loss !== null && loss < 0 ? loss * quantity : null,
+        )
+        const isPaidFor = ['us_equity', 'crypto'].includes(draft.assetClass)
+        const power = this.book.balance.now?.buyingPower ?? null
         byId('ticket-sums').append(
             ...(
                 [
-                    loss === null || loss >= 0
-                        ? null
-                        : [
-                              'At the stop loss',
-                              profitText(loss * quantity),
-                              'down',
-                          ],
-                    profit === null || profit <= 0
-                        ? null
-                        : [
-                              'At the take profit',
-                              profitText(profit * quantity),
-                              'up',
-                          ],
+                    isSized && isPaidFor && entry !== null
+                        ? ['Estimated value', moneyText(quantity * entry)]
+                        : null,
+                    isPaidFor && power !== null
+                        ? ['Buying power', signedText(power)]
+                        : null,
                     loss === null || profit === null || loss >= 0 || profit <= 0
                         ? null
                         : [
                               'Reward to risk',
                               `${(profit / -loss).toLocaleString(undefined, { maximumFractionDigits: 2 })} to 1`,
-                              '',
                           ],
-                ] as ([string, string, string] | null)[]
+                ] as ([string, string] | null)[]
             )
                 .filter(row => row !== null)
-                .map(([name, textContent, way]) =>
+                .map(([name, textContent]) =>
                     el(
                         'div',
                         {},
                         el('dt', { textContent: name }),
-                        el('dd', { textContent, data: { way } }),
+                        el('dd', { textContent }),
                     ),
                 ),
         )
-        byId('ticket-warn').textContent = this.shortOf(draft, entry, quantity)
+    }
+
+    /** Says under an exit what it comes to. */
+    comesTo(name: DraftExit, profit: number | null): void {
+        const node = byId(`ticket-${name}`)
+        node.textContent = profit === null ? '' : profitText(profit)
+        node.dataset.way = wayOf(profit)
+    }
+
+    /** The exits on the wrong side of the price, where a broker refuses them or fills them at once. */
+    wrongSides(draft: Draft, entry: number | null): string[] {
+        if (entry === null) {
+            return []
+        }
+        const isBuy = draft.side === 'buy'
+        // With an amount to risk, the line under it says so.
+        const loss = this.value('risk') === '' ? draft.loss : null
+
+        return (
+            [
+                ['take profit', draft.profit, isBuy],
+                ['stop loss', loss, !isBuy],
+            ] as const
+        ).flatMap(([name, price, isAbove]) =>
+            price === null || (isAbove ? price > entry : price < entry)
+                ? []
+                : [
+                      `The ${name} has to be ${isAbove ? 'above' : 'below'} the price of the order.`,
+                  ],
+        )
     }
 
     /** The quantity that loses at most `risk` at the stop loss, and why there is none. `loss` is what one of it loses there. */

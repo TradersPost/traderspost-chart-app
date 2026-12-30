@@ -128,6 +128,62 @@ test('sends nothing without a yes, and cancels what waits', async ({
     await expect(waiting).toHaveCount(0)
 })
 
+test('says what an order can lose and make, and cancels its exits', async ({
+    page,
+}) => {
+    await signIn(page)
+    await choose(page, 'Mock Broker Paper')
+    const form = page.getByRole('form', { name: 'Order form' })
+    await page.getByRole('button', { name: 'Trade', exact: true }).click()
+    await form.getByRole('textbox', { name: 'Quantity' }).fill('0.5')
+    await form.getByRole('textbox', { name: 'Take profit' }).fill('1')
+    await expect(form).toContainText(
+        'The take profit has to be above the price of the order.',
+    )
+
+    await order(page, { 'Take profit': '900000', 'Stop loss': '1000' })
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText(/Take profit900,000\.00\+[\d,.]+/)
+    await expect(dialog).toContainText(/Stop loss1,000\.00−[\d,.]+/)
+    await confirm(page, /buy/i)
+
+    await page.getByRole('tab', { name: /Open orders/ }).click()
+    const rows = page.getByRole('table').getByRole('row')
+    await expect(rows.filter({ hasText: 'Take profit' })).toHaveCount(1)
+    await expect(rows.filter({ hasText: 'Stop loss' })).toHaveCount(1)
+    await page.getByRole('button', { name: 'Cancel all' }).click()
+    await confirm(page, 'Cancel 2 orders')
+    await expect(page.getByRole('status')).toContainText([
+        'Cancel sent for 2 orders.',
+    ])
+    await expect(page.getByText('No open orders')).toBeVisible()
+})
+
+test('orders an option from its chain', async ({ page }) => {
+    await signIn(page)
+    await page.goto('/?symbol=AAPL&asset-class=us_equity&timeframe=15')
+    await choose(page, 'Mock Broker Paper')
+    await page.getByRole('button', { name: 'Options' }).click()
+    const chain = page.getByRole('dialog', { name: 'AAPL options' })
+    await expect(chain.getByRole('radio')).toHaveCount(8)
+    await expect(
+        chain.getByRole('row', { name: /^AAPL [\d.]+$/ }),
+    ).toBeVisible()
+
+    await chain.getByRole('radio').nth(1).check()
+    // The strikes of the date before stay until those of this one are there.
+    await expect(chain.locator('#chain-rows')).not.toHaveAttribute('inert')
+    const ask = chain.getByTitle(/^Buy AAPL .* call$/).nth(5)
+    await expect(ask).toHaveText(/^[\d.]+$/)
+    const contract = await ask.getAttribute('title')
+    await ask.click()
+
+    await expect(chain).toBeHidden()
+    const form = page.getByRole('form', { name: 'Order form' })
+    await expect(form).toContainText(contract?.replace('Buy ', '') ?? '')
+    await expect(form.getByRole('radio', { name: 'Buy' })).toBeChecked()
+})
+
 test('trades live only when that was allowed', async ({ page }) => {
     await signIn(page)
     await choose(page, 'Mock Broker Live')

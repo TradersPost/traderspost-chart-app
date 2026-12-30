@@ -12,6 +12,7 @@ import { amountText, priceText } from '../format.ts'
 import { type Account, type Instrument, idOf } from '../traderspost/accounts.ts'
 import { traderspost } from '../traderspost/client.ts'
 import { messageOf } from '../traderspost/errors.ts'
+import { expirationText, MODE_NAMES } from './text.ts'
 
 /** Strikes nearest the price: the first look is one read of quotes, as the API quotes 25 symbols at once. */
 const FEW = 12
@@ -23,6 +24,15 @@ const dayText = (date: string) =>
         dateStyle: 'medium',
         timeZone: 'UTC',
     }).format(new Date(`${date}T00:00:00Z`))
+
+const awayText = (days: number): string =>
+    days === 0 ? 'Today' : days === 1 ? '1 day' : `${days} days`
+
+/** A row of the table with its strike. */
+interface StrikeRow {
+    strike: number
+    node: HTMLTableRowElement
+}
 
 /** The buttons with the prices of a contract. */
 interface Cells {
@@ -50,6 +60,10 @@ export class OptionChain {
     asked = 0
     stop = () => {}
     cells = new Map<string, Cells>()
+    rows: StrikeRow[] = []
+    /** Where the price of the underlying is among the strikes. */
+    now = el('tr', { className: 'now' })
+    date = ''
 
     constructor(on: ChainOptions) {
         this.on = on
@@ -73,7 +87,10 @@ export class OptionChain {
             this.asked++
             this.stop()
         })
-        byId('chain-date').addEventListener('change', () => this.load(FEW))
+        byId('chain-dates').addEventListener('change', event => {
+            this.date = (event.target as HTMLInputElement).value
+            this.load(FEW)
+        })
         byId('chain-more').addEventListener('click', () => this.load(MANY))
     }
 
@@ -83,9 +100,12 @@ export class OptionChain {
         const mine = ++this.asked
         byId('chain-title').textContent = `${ticker.symbol} options`
         byId('chain-account').textContent = account.label
-        byId('chain-date').replaceChildren()
+        byId('chain-mode').textContent = MODE_NAMES[account.mode] ?? ''
+        byId('chain-mode').dataset.mode = account.mode
+        byId('chain-dates').replaceChildren()
         this.tell('Loading')
         this.dialog.showModal()
+        this.tick()
         try {
             const { data } = await this.expirations()
             if (mine !== this.asked) {
@@ -96,12 +116,21 @@ export class OptionChain {
 
                 return
             }
-            byId('chain-date').replaceChildren(
+            this.date = data[0]?.expirationDate ?? ''
+            byId('chain-dates').replaceChildren(
                 ...data.map(
                     ({ expirationDate: date, daysToExpiration: days }) =>
-                        new Option(
-                            `${dayText(date)} (${days === 1 ? '1 day' : `${days} days`})`,
-                            date,
+                        el(
+                            'label',
+                            {},
+                            el('input', {
+                                type: 'radio',
+                                name: 'expiration',
+                                value: date,
+                                checked: date === this.date,
+                            }),
+                            el('b', {}, expirationText(date, days)),
+                            el('span', {}, awayText(days)),
                         ),
                 ),
             )
@@ -137,7 +166,9 @@ export class OptionChain {
     tell(text: string): void {
         this.stop()
         this.stop = () => {}
+        this.rows = []
         byId('chain-more').hidden = true
+        byId('chain-rows').inert = false
         byId('chain-rows').replaceChildren(
             el('p', { className: 'none', textContent: text }),
         )
@@ -145,8 +176,13 @@ export class OptionChain {
 
     async load(count: number): Promise<void> {
         const mine = ++this.asked
-        const date = byId<HTMLSelectElement>('chain-date').value
-        this.tell('Loading')
+        const { date } = this
+        if (this.rows.length === 0) {
+            this.tell('Loading')
+        }
+        // What is there stays until the next is, but nothing of it can be picked.
+        byId('chain-rows').inert = true
+        byId('chain-more').hidden = true
         try {
             const [calls, puts] = await Promise.all([
                 this.strikes('call', date, count),
@@ -155,6 +191,7 @@ export class OptionChain {
             if (mine !== this.asked) {
                 return
             }
+            this.stop()
             this.draw(calls.data, puts.data, date)
             byId('chain-more').hidden = count === MANY || !calls.truncated
             const symbols = [...this.cells.keys()]
@@ -210,33 +247,81 @@ export class OptionChain {
         const roots = new Set(calls.map(({ root }) => root))
         const keyOf = ({ root, price }: OptionStrike) => `${root} ${price}`
         const putOf = new Map(puts.map(put => [keyOf(put), put]))
-        const now = this.on.priceNow()
         const row = (call: OptionStrike) => {
             const put = putOf.get(keyOf(call))
-            const strike = Number(call.price)
             const node = document.createElement('tr')
             const head = Object.assign(document.createElement('th'), {
                 scope: 'row',
                 textContent: `${amountText(call.price)}${roots.size > 1 ? ` ${call.root}` : ''}`,
             })
             node.append(
-                ...this.sides(call, 'call', date, now !== null && strike < now),
+                ...this.sides(call, 'call', date),
                 head,
-                ...this.sides(put, 'put', date, now !== null && strike > now),
+                ...this.sides(put, 'put', date),
             )
 
-            return node
+            return { strike: Number(call.price), node }
         }
         const table = document.createElement('table')
         table.innerHTML =
             '<thead><tr><th scope="colgroup" colspan="2">Calls</th><th></th><th scope="colgroup" colspan="2">Puts</th></tr>' +
             '<tr><th scope="col">Bid</th><th scope="col">Ask</th><th scope="col">Strike</th><th scope="col">Bid</th><th scope="col">Ask</th></tr></thead><tbody></tbody>'
         const [body] = table.tBodies
-        body?.append(...calls.map(row))
+        this.rows = calls.map(row)
+        body?.append(...this.rows.map(({ node }) => node))
+        byId('chain-rows').inert = false
         byId('chain-rows').replaceChildren(table)
-        body?.rows[Math.floor(calls.length / 2)]?.scrollIntoView({
-            block: 'center',
-        })
+        this.tick()
+        this.center(table)
+    }
+
+    /** The price of the underlying, above and between the strikes, and what it puts in the money. */
+    tick(): void {
+        if (!this.dialog.open) {
+            return
+        }
+        const price = this.on.priceNow()
+        byId('chain-price').textContent = price === null ? '' : priceText(price)
+        const [first] = this.rows
+        if (price === null || first === undefined) {
+            this.now.remove()
+
+            return
+        }
+        for (const { strike, node } of this.rows) {
+            node.dataset.money =
+                strike < price ? 'call' : strike > price ? 'put' : ''
+        }
+        this.now.replaceChildren(
+            el(
+                'td',
+                { colSpan: 5 },
+                el('span', {}, `${this.ticker.symbol} ${priceText(price)}`),
+            ),
+        )
+        const above = this.rows.find(({ strike }) => strike >= price)?.node
+        if (above === undefined) {
+            first.node.parentElement?.append(this.now)
+        } else if (above.previousElementSibling !== this.now) {
+            above.before(this.now)
+        }
+    }
+
+    /** Scrolls to the strikes around the price, with a whole row at the top. */
+    center(table: HTMLTableElement): void {
+        const box = byId('chain-rows')
+        const middle = this.now.isConnected
+            ? this.now
+            : this.rows[Math.floor(this.rows.length / 2)]?.node
+        if (middle === undefined) {
+            return
+        }
+        const headHeight = table.tHead?.offsetHeight ?? 0
+        const half = (box.clientHeight - headHeight) / 2
+        const top = this.rows.find(
+            ({ node }) => middle.offsetTop - node.offsetTop <= half,
+        )
+        box.scrollTop = (top?.node.offsetTop ?? 0) - headHeight
     }
 
     /** The bid sells the contract and the ask buys it. */
@@ -244,7 +329,6 @@ export class OptionChain {
         contract: OptionStrike | undefined,
         type: OptionType,
         date: string,
-        isInTheMoney: boolean,
     ): HTMLElement[] {
         const cells: Partial<Cells> = {}
         const symbol = contract?.symbol ?? null
@@ -255,14 +339,14 @@ export class OptionChain {
             ] as const
         ).map(([name, side]) => {
             const cell = document.createElement('td')
-            cell.classList.toggle('in-the-money', isInTheMoney)
+            cell.className = type
             if (contract === undefined || symbol === null) {
                 return cell
             }
             const about = `${this.ticker.symbol} ${dayText(date)} ${amountText(contract.price)} ${type}`
             const button = Object.assign(document.createElement('button'), {
                 type: 'button',
-                className: 'link',
+                className: side,
                 textContent: '–',
                 title: `${side === 'buy' ? 'Buy' : 'Sell'} ${about}`,
                 onclick: () => {

@@ -407,7 +407,9 @@ function sending(
         return submitted({ order: broker.send(body), warnings: [] })
     }
     const order = broker.draft(body)
-    const price = priceAt(order.symbol)
+    const price = Number(
+        order.limit_price ?? order.stop_price ?? priceAt(order.symbol),
+    )
     const worth = Number(listingOf(order.symbol)?.pointValue ?? 1)
 
     return preview({

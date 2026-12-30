@@ -6,15 +6,17 @@ import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import type { EditableField, OrderChange } from '../traderspost/capabilities.ts'
 import { traderspost } from '../traderspost/client.ts'
 import { NotSentError } from '../traderspost/errors.ts'
-import { keyOfPosition } from '../traderspost/orders.ts'
+import { exitKind, keyOfPosition, workingIn } from '../traderspost/orders.ts'
 import {
     Confirmation,
+    type Figure,
     outcome,
     type Preview,
     type Told,
 } from './confirmation.ts'
 import {
-    durationRow,
+    durationText,
+    EXIT_NAMES,
     FIELD_NAMES,
     fieldText,
     fieldValue,
@@ -26,11 +28,12 @@ import {
     plural,
     positionText,
     priceOrNone,
-    priceRows,
     profitCell,
+    profitText,
     type Row,
-    trailText,
     typeOf,
+    waitsFor,
+    wayOf,
 } from './text.ts'
 
 /** One thing to do in the account with this `id`: `P` is what its preview answers and `R` what the call itself does. */
@@ -53,6 +56,34 @@ interface About {
     rows?: Row[]
     cautions?: string[]
     check?: () => string | null
+    /** What the order makes at a price, or null when that is not known. */
+    worth?: (price: number) => number | null
+}
+
+/** What an order waits for, and how long. */
+const aboutOf = (order: Order, name = typeOf(order)): string =>
+    [
+        waitsFor(order) === '–' ? name : `${name} at ${waitsFor(order)}`,
+        durationText(order),
+    ].join(' · ')
+
+/** An exit that goes with an order. */
+function figureOf(
+    leg: Order,
+    worth: (price: number) => number | null = () => null,
+): Figure {
+    const price = leg.stopPrice ?? leg.limitPrice
+    const profit = price === null ? null : worth(Number(price))
+
+    return {
+        name:
+            leg.stopPrice === null && leg.limitPrice !== null
+                ? EXIT_NAMES.profit
+                : EXIT_NAMES.loss,
+        value: waitsFor(leg),
+        note: profit === null ? '' : profitText(profit),
+        way: wayOf(profit),
+    }
 }
 
 export class Trader {
@@ -114,40 +145,29 @@ export class Trader {
             },
             lines: ({ order, estimated, warnings, blockedBy: blocked }) => ({
                 head: order === null ? null : headOf(order),
-                rows:
+                about: order === null ? '' : aboutOf(order),
+                figures:
                     order === null
                         ? []
                         : [
-                              ['Order type', typeOf(order)],
-                              ...priceRows(order),
-                              durationRow(order),
-                              ...order.legs.map(
-                                  (leg): Row => [
-                                      leg.stopPrice === null && leg.limitPrice
-                                          ? 'Take profit'
-                                          : 'Stop loss',
-                                      leg.stopPrice === null
-                                          ? leg.limitPrice === null
-                                              ? (trailText(leg) ?? '')
-                                              : priceText(leg.limitPrice)
-                                          : `${priceText(leg.stopPrice)}${leg.limitPrice === null ? '' : `, limit ${priceText(leg.limitPrice)}`}`,
-                                  ],
-                              ),
                               order.type !== 'market' ||
                               estimated?.price == null
                                   ? null
-                                  : [
-                                        'Estimated price',
-                                        priceText(estimated.price),
-                                    ],
+                                  : {
+                                        name: 'Estimated price',
+                                        value: priceText(estimated.price),
+                                    },
                               estimated?.notional == null
                                   ? null
-                                  : [
-                                        'Estimated value',
-                                        priceText(estimated.notional),
-                                    ],
-                              ...rows,
+                                  : {
+                                        name: 'Estimated value',
+                                        value: priceText(estimated.notional),
+                                    },
+                              ...order.legs.map(leg =>
+                                  figureOf(leg, about.worth),
+                              ),
                           ],
+                rows,
                 warnings: [...warnings, ...cautions],
                 blocked,
                 tone: order?.side ?? '',
@@ -250,8 +270,8 @@ export class Trader {
             onEnd,
             lines: ({ warnings }) => ({
                 head: headOf(order),
+                about: aboutOf(order, this.nameOf(order)),
                 rows: [
-                    ['Order type', typeOf(order)],
                     ...fields.map(
                         ([field, value]): Row => [
                             FIELD_NAMES[field],
@@ -261,7 +281,10 @@ export class Trader {
                                     fieldValue(order, field),
                                 ),
                             }),
-                            ' ',
+                            el('span', {
+                                className: 'to',
+                                textContent: ' to ',
+                            }),
                             el('strong', {
                                 textContent: fieldText(field, value),
                             }),
@@ -293,10 +316,8 @@ export class Trader {
             send: id => traderspost.orders.cancel({ id, orderId }),
             lines: () => ({
                 head: headOf(order),
+                about: aboutOf(order, this.nameOf(order)),
                 rows: [
-                    ['Order type', typeOf(order)],
-                    ...priceRows(order),
-                    durationRow(order),
                     Number(order.filledQuantity) > 0
                         ? [
                               'Already filled',
@@ -311,28 +332,46 @@ export class Trader {
         })
     }
 
+    /** What an order does, as the chart calls it too. */
+    nameOf(order: Order): string {
+        const kind = exitKind(order, this.book.exitedBy(order))
+
+        return kind === null ? typeOf(order) : EXIT_NAMES[kind]
+    }
+
     cancelAll(): void {
-        const named = new Map<string | null, string>()
-        const nameOf = (id: string) => named.get(id) ?? id
+        // The answer names the order the broker is asked to cancel, which takes its exits with it.
+        const working = new Map<string | null, Order[]>()
+        const ordersIn = (ids: string[]) =>
+            ids.flatMap(id => working.get(id) ?? [])
+        const nameOf = (id: string) =>
+            working.get(id)?.map(orderText).join(' and ') || id
         this.ask({
             title: 'Cancel all open orders?',
             preview: id => traderspost.orders.previewCancelAll({ id }),
             send: id => traderspost.orders.cancelAll({ id }),
-            lines: ({ wouldCancel: orders, count }) => {
-                orders.forEach(order => {
-                    named.set(order.id, orderText(order))
-                })
+            lines: ({ wouldCancel }) => {
+                for (const order of wouldCancel) {
+                    const found = workingIn(order)
+                    working.set(order.id, found.length > 0 ? found : [order])
+                }
+                const orders = [...working.values()].flat()
 
                 return {
-                    list: orders.map(orderParts),
+                    list: orders.map(order =>
+                        orderParts(order, this.nameOf(order)),
+                    ),
                     tone: 'danger',
-                    blocked: count === 0 ? ['There are no open orders.'] : [],
-                    action: `Cancel ${plural(count, 'order')}`,
+                    blocked:
+                        orders.length === 0
+                            ? ['There are no open orders.']
+                            : [],
+                    action: `Cancel ${plural(orders.length, 'order')}`,
                 }
             },
             told: result =>
                 outcome(
-                    `Cancel sent for ${plural(result.canceledOrderIds.length, 'order')}.`,
+                    `Cancel sent for ${plural(ordersIn(result.canceledOrderIds).length || result.canceledOrderIds.length, 'order')}.`,
                     {
                         stopped: result.stopped,
                         failed: result.failed.map(
@@ -344,6 +383,24 @@ export class Trader {
                     },
                 ),
         })
+    }
+
+    profitNow(position: HeldPosition): number | null {
+        return this.book.profitOf(
+            this.book.positions.get(keyOfPosition(position)) ?? position,
+        )
+    }
+
+    /** Of all of them, or null when that of one is not known. */
+    openProfit(positions: HeldPosition[]): Figure | null {
+        const profits = positions
+            .map(position => this.profitNow(position))
+            .filter(profit => profit !== null)
+        const sum = profits.reduce((all, profit) => all + profit, 0)
+
+        return profits.length < positions.length
+            ? null
+            : { name: 'Open profit', value: profitText(sum), way: wayOf(sum) }
     }
 
     close(position: HeldPosition): void {
@@ -364,14 +421,17 @@ export class Trader {
             },
             lines: ({ wouldClose: found }) => ({
                 head: headOf(found),
-                rows: [
-                    ['Average price', priceOrNone(found.averageEntryPrice)],
-                    ['Price now', priceOrNone(this.book.priceOf(found))],
-                    ['Open profit', profitCell(this.book.profitOf(position))],
-                    [
-                        'Closes with',
-                        `Market order to ${found.side === 'short' ? 'buy' : 'sell'}`,
-                    ],
+                about: `Closes with a market order to ${found.side === 'short' ? 'buy' : 'sell'}`,
+                figures: [
+                    {
+                        name: 'Average price',
+                        value: priceOrNone(found.averageEntryPrice),
+                    },
+                    {
+                        name: 'Price now',
+                        value: priceOrNone(this.book.priceOf(found)),
+                    },
+                    this.openProfit([position]),
                 ],
                 tone: 'danger',
                 action: 'Close position',
@@ -386,17 +446,12 @@ export class Trader {
             preview: id => traderspost.positions.previewCloseAll({ id }),
             send: id => traderspost.positions.closeAll({ id }),
             lines: ({ wouldClose: positions, count }) => ({
-                rows: count === 0 ? [] : [['Closes with', 'Market orders']],
+                about: count === 0 ? '' : 'Closes with market orders',
+                figures: count < 2 ? [] : [this.openProfit(positions)],
                 list: positions.map(
                     (position): Parts => [
                         el('span', {}, ...headOf(position)),
-                        profitCell(
-                            this.book.profitOf(
-                                this.book.positions.get(
-                                    keyOfPosition(position),
-                                ) ?? position,
-                            ),
-                        ),
+                        profitCell(this.profitNow(position)),
                     ],
                 ),
                 tone: 'danger',
