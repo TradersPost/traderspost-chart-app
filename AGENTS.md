@@ -14,6 +14,7 @@ It is made with the [TradersPost App Kit](https://github.com/TradersPost/traders
 | `@traderspost/accounts` | Accounts, live positions, orders, profit, balances, what a broker takes, errors |
 | `@traderspost/chart`    | The chart, where its bars come from, and the trades that are drawn on it        |
 | `@traderspost/orders`   | What an order may be, its size by risk, the question before it and sending it   |
+| `@traderspost/sign-in`  | The sign-in to TradersPost, its tokens and their renewal                        |
 | `@traderspost/mock`     | The pretend API of `npm run demo` and the tests                                 |
 
 Until they are on npm, `package.json` links to the files of their GitHub release, which npm 12 only takes with the `.npmrc` here. A change of one of these is made in that repository, not in `node_modules`. How something looks is here.
@@ -37,7 +38,7 @@ Port 8899 can only be used by one of them at a time.
 2. **Never send an order again by yourself.** After a timeout it may have reached the broker. Say so, and let the person look first
    (`mayHaveBeenSent` of `@traderspost/accounts`).
 3. **Paper trading by default.** Live trading is asked for with its own checkbox at the sign-in, and a live account is always marked as one.
-4. **A refresh token is used once.** `src/traderspost/session.ts` removes it before it is sent. Sending one twice ends the sign-in.
+4. **A refresh token is used once.** `@traderspost/sign-in` takes care of it. Do not read or store the tokens yourself.
 5. **No secret in the code or in `.env`.** `VITE_` variables end up in the page. The app needs no client secret.
 6. **No script from another site,** and no wider `Content-Security-Policy` than needed: any script in the page can read the tokens.
 7. **No polling of orders, positions or balances.** They are read once, then the stream tells of changes.

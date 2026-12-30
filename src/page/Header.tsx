@@ -10,7 +10,7 @@ import icon from '../assets/traderspost-icon.svg'
 import logo from '../assets/traderspost-logo.svg'
 import { SymbolPicker } from '../symbols/SymbolPicker.tsx'
 import { CLASS_NAMES } from '../symbols/search.ts'
-import { signOut } from '../traderspost/signed-in.ts'
+import { signIn } from '../traderspost/sign-in.ts'
 import { CONNECT_PAGE } from '../ui/brokers.ts'
 import { Check } from '../ui/Field.tsx'
 import { InfoButton } from '../ui/InfoButton.tsx'
@@ -28,7 +28,7 @@ export const Brand = () => (
 )
 
 export const SignOutButton = () => (
-    <button type="button" className="link" onClick={() => signOut()}>
+    <button type="button" className="link" onClick={() => signIn.end()}>
         Sign out
     </button>
 )

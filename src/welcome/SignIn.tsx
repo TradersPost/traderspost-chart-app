@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import logo from '../assets/traderspost-logo.svg'
-import { type NotSignedIn, signIn } from '../traderspost/signed-in.ts'
+import { goToSignIn } from '../traderspost/sign-in.ts'
 import { Check } from '../ui/Field.tsx'
 import { BrokerArc } from './BrokerArc.tsx'
 import styles from './SignIn.module.css'
 import { type Scene, showScene } from './scene.ts'
 
 /** Why the person is back here without being signed in. */
+type NotSignedIn = 'refused' | 'failed'
+
 const REASONS: Record<NotSignedIn, string> = {
     refused: 'You did not allow access, so nothing was connected.',
     failed: 'The sign-in did not finish. Try again.',
@@ -20,7 +22,7 @@ export function SignIn({ reason }: { reason: NotSignedIn | null }) {
     const go = async () => {
         setLeaving(true)
         try {
-            await signIn(isLive)
+            await goToSignIn(isLive)
         } catch (error) {
             console.error(error)
             setLeaving(false)
