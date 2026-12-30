@@ -5,7 +5,7 @@ export const BROKERS_PAGE = 'https://traderspost.io/connections'
 export const CONNECT_PAGE =
     'https://app.traderspost.io/app/trading/brokers/choose'
 
-/** The brokers, exchanges and platforms of prop firms that TradersPost connects to, by the slug the API has for them. The most used come first, much as on that page. This is only to show them. */
+/** The brokers, exchanges and platforms of prop firms that TradersPost connects to, by the slug the API has for them. The most used come first, much as on that page. This is only for the sign-in, and not all of them. */
 export const BROKERS: Record<string, string> = {
     tradovate: 'Tradovate',
     ninjatrader: 'NinjaTrader',
@@ -13,7 +13,6 @@ export const BROKERS: Record<string, string> = {
     alpaca: 'Alpaca',
     ibkr: 'Interactive Brokers',
     projectx: 'ProjectX',
-    robinhood: 'Robinhood',
     tastytrade: 'tastytrade',
     webull: 'Webull',
     etrade: 'E*TRADE',
