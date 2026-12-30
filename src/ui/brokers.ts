@@ -5,26 +5,26 @@ export const BROKERS_PAGE = 'https://traderspost.io/connections'
 export const CONNECT_PAGE =
     'https://app.traderspost.io/app/trading/brokers/choose'
 
-/** The brokers, exchanges and platforms of prop firms that TradersPost connects to, by the slug the API has for them. This is only to show them. */
+/** The brokers, exchanges and platforms of prop firms that TradersPost connects to, by the slug the API has for them. The most used come first, much as on that page. This is only to show them. */
 export const BROKERS: Record<string, string> = {
+    tradovate: 'Tradovate',
+    ninjatrader: 'NinjaTrader',
+    ts: 'TradeStation',
     alpaca: 'Alpaca',
     ibkr: 'Interactive Brokers',
-    robinhood: 'Robinhood',
-    ts: 'TradeStation',
-    tastytrade: 'tastytrade',
-    tradovate: 'Tradovate',
-    coinbase: 'Coinbase',
-    webull: 'Webull',
-    kraken: 'Kraken',
-    etrade: 'E*TRADE',
-    ninjatrader: 'NinjaTrader',
-    tradier: 'Tradier',
-    publiccom: 'Public.com',
     projectx: 'ProjectX',
-    oanda: 'OANDA',
+    robinhood: 'Robinhood',
+    tastytrade: 'tastytrade',
+    webull: 'Webull',
+    etrade: 'E*TRADE',
+    tradier: 'Tradier',
+    coinbase: 'Coinbase',
+    kraken: 'Kraken',
     binance: 'Binance',
-    bybit: 'Bybit',
+    oanda: 'OANDA',
+    publiccom: 'Public.com',
     'crypto-com': 'Crypto.com',
+    bybit: 'Bybit',
 }
 
 const FOLDER = '../assets/brokers/'

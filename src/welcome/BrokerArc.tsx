@@ -3,17 +3,8 @@ import { BrokerLogo } from '../ui/BrokerLogo.tsx'
 import { BROKERS, BROKERS_PAGE } from '../ui/brokers.ts'
 import styles from './BrokerArc.module.css'
 
-/** The best known ones, from the farthest to the nearest. */
-const SHOWN = [
-    'webull',
-    'ts',
-    'kraken',
-    'tastytrade',
-    'etrade',
-    'ibkr',
-    'coinbase',
-    'robinhood',
-]
+/** The most used ones, from the farthest to the nearest. */
+const SHOWN = Object.keys(BROKERS).slice(0, 8).reverse()
 /** A phone has room for the nearest of them. */
 const ON_PHONE = 5
 const ALL = Object.keys(BROKERS).length

@@ -4,8 +4,8 @@
 with React and the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own
 trading app from it.
 
-**Works with** Alpaca · Interactive Brokers · Robinhood · TradeStation · tastytrade · Tradovate · Coinbase · Webull · Kraken · E\*TRADE ·
-NinjaTrader · Tradier · Public.com · ProjectX · OANDA · Binance · Bybit · Crypto.com · [all of them](https://traderspost.io/connections)
+**Works with** Tradovate · NinjaTrader · TradeStation · Alpaca · Interactive Brokers · ProjectX · Robinhood · tastytrade · Webull ·
+E\*TRADE · Tradier · Coinbase · Kraken · Binance · OANDA · Public.com · Crypto.com · Bybit · [all of them](https://traderspost.io/connections)
 
 [![CI](https://github.com/TradersPost/traderspost-chart-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/TradersPost/traderspost-chart-demo/actions/workflows/ci.yml)
 
