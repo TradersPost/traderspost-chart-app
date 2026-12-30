@@ -99,12 +99,12 @@ export class Workspace {
                 setTimeout(() => desk.offerOrders(price, at))
             },
             draft: () => {
-                const { draft } = ticket
-                const entry = draft?.entry ?? quote.price
+                const { drawn } = ticket
+                const entry = drawn?.entry ?? quote.price
 
-                return draft === null || entry === null
+                return drawn === null || entry === null
                     ? null
-                    : { ...draft, entry }
+                    : { ...drawn, entry }
             },
             setDraft: (name, price) => ticket.setPrice(name, price),
             askDraft: name => ticket.ask(name),

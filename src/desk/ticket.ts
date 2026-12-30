@@ -1,39 +1,21 @@
-import {
-    type Account,
-    type AccountBook,
-    type Capabilities,
-    type HeldPosition,
-    type Instrument,
-    isSameInstrument,
-    keyOfPosition,
-    messageOf,
-    Store,
+import type {
+    Account,
+    AccountBook,
+    Capabilities,
+    Instrument,
 } from '@traderspost/accounts'
+import { isSameInstrument } from '@traderspost/accounts'
+import { type Market, pointValueOf, type Quote } from '@traderspost/chart'
 import {
     type Draft,
-    type DraftPrice,
-    type Market,
-    pointValueOf,
-    type Quote,
-} from '@traderspost/chart'
-import type { BrokerCapabilities, OrderSide } from '@traderspost/sdk'
-import { kept } from './kept.ts'
-import {
-    draftOf,
-    EMPTY,
-    extrasOf,
-    inputOf,
-    type Known,
     type OrderFields,
-    type Summary,
-    summaryOf,
-    worthOf,
-} from './order-rules.ts'
-import type { Trader } from './trader.ts'
+    Ticket,
+    type Trader,
+} from '@traderspost/orders'
+import type { OrderSide } from '@traderspost/sdk'
+import { kept } from './kept.ts'
 
-const LOADING = 'Loading'
-
-interface TicketOptions {
+interface ChartTicketOptions {
     market: Market
     quote: Quote
     book: AccountBook
@@ -41,74 +23,50 @@ interface TicketOptions {
     capabilities: Capabilities
 }
 
-/** The order that is being written: for the charted symbol, or for an option that was picked from its chain. */
-export class Ticket extends Store {
+/** The order form beside the chart: for the charted symbol, or for an option that was picked from its chain. */
+export class ChartTicket extends Ticket {
     isOpen = false
-    fields: OrderFields = EMPTY
-    /** What is ordered. */
-    instrument: Instrument
-    /** What the broker takes, or null when that is not known. While it is read, this is that of the symbol before. */
-    can: BrokerCapabilities | null = null
-    /** Why nothing can be ordered, or empty. */
-    why = LOADING
     /** Whether the charted symbol has options to choose from. */
     hasOptions = false
     /** The field the person is to type in next, until the form went there. */
     focus: keyof OrderFields | null = null
-    #on: TicketOptions
+    #market: Market
+    #quote: Quote
+    #capabilities: Capabilities
     #followed: { account: Account; ticker: Instrument } | null = null
     #wasOpen: boolean
-    #sizedFor: Account | undefined
 
-    constructor(options: TicketOptions) {
-        super()
-        this.#on = options
-        this.instrument = options.market.ticker
+    constructor({
+        market,
+        quote,
+        book,
+        trader,
+        capabilities,
+    }: ChartTicketOptions) {
+        // The price of an option is only in its chain.
+        const ofCharted =
+            (value: () => number | null) => (instrument: Instrument) =>
+                isSameInstrument(instrument, market.ticker) ? value() : null
+        super(
+            {
+                book,
+                trader,
+                capabilities,
+                priceOf: ofCharted(() => quote.price),
+                pointValueOf: ofCharted(() => pointValueOf(market, quote)),
+            },
+            market.ticker,
+        )
+        this.#market = market
+        this.#quote = quote
+        this.#capabilities = capabilities
         // On a phone the form covers the chart, which is what the page is opened for.
         this.#wasOpen =
             kept.is('ticket-open') && matchMedia('(width > 800px)').matches
     }
 
-    get #account(): Account {
-        return this.#on.market.account
-    }
-
     get charted(): Instrument {
-        return this.#on.market.ticker
-    }
-
-    get isReady(): boolean {
-        return this.can !== null && this.why === ''
-    }
-
-    get isLoading(): boolean {
-        return this.why === LOADING
-    }
-
-    /** What the broker takes with this order. */
-    get extras() {
-        return extrasOf(this.can, this.instrument)
-    }
-
-    /** Whether an amount to risk can be given instead of a quantity: that needs a stop loss and the price now. */
-    get canRisk(): boolean {
-        return this.isCharted && this.extras.hasExits
-    }
-
-    get held(): HeldPosition | undefined {
-        return this.#on.book.positions.get(keyOfPosition(this.instrument))
-    }
-
-    get #known(): Known {
-        const { market, quote, book } = this.#on
-
-        return {
-            can: this.can,
-            price: this.price,
-            pointValue: pointValueOf(market, quote),
-            buyingPower: book.balance.now?.buyingPower ?? null,
-            held: this.held,
-        }
+        return this.#market.ticker
     }
 
     /** Whether the order is for the charted symbol, and not for one of its options. */
@@ -118,60 +76,12 @@ export class Ticket extends Store {
 
     /** The price on the chart, whatever is ordered. */
     get chartedPrice(): number | null {
-        return this.#on.quote.price
-    }
-
-    /** The price of what is ordered, or null: that of an option is only in its chain. */
-    get price(): number | null {
-        return this.isCharted ? this.#on.quote.price : null
-    }
-
-    get summary(): Summary {
-        if (!this.isReady || !this.isCharted) {
-            return {
-                quantity: this.fields.quantity,
-                sizeNote: '',
-                warning: '',
-                profit: null,
-                loss: null,
-                sums: [],
-            }
-        }
-        const draft = draftOf(
-            this.instrument,
-            this.fields,
-            this.extras.hasExits,
-        )
-
-        return summaryOf(draft, this.fields, this.#known)
-    }
-
-    /** The fields with the quantity the risk allows. */
-    get #sized(): OrderFields {
-        return { ...this.fields, quantity: this.summary.quantity }
+        return this.#quote.price
     }
 
     /** The order for the chart to draw: null when there is none. */
-    get draft(): Draft | null {
-        return this.isOpen && this.isReady && this.isCharted
-            ? draftOf(this.instrument, this.#sized, this.extras.hasExits)
-            : null
-    }
-
-    set(change: Partial<OrderFields>): void {
-        const { risk, quantity } = change
-        this.fields = {
-            ...this.fields,
-            // One of the two is the size, and the last one typed is meant. The size stays when the risk is taken out.
-            ...(quantity === undefined ? {} : { risk: '' }),
-            ...(risk?.trim() === '' ? { quantity: this.summary.quantity } : {}),
-            ...change,
-        }
-        this.changed()
-    }
-
-    setPrice(name: DraftPrice, price: number | null): void {
-        this.set({ [name]: String(price ?? '') })
+    get drawn(): Draft | null {
+        return this.isOpen && this.isCharted ? this.draft : null
     }
 
     ask(field: keyof OrderFields): void {
@@ -193,7 +103,7 @@ export class Ticket extends Store {
 
     /** Goes along with what is charted. */
     follow(): void {
-        const { account, ticker } = this.#on.market
+        const { account, ticker } = this.#market
         if (account.id === undefined) {
             this.isOpen = false
         } else if (this.#wasOpen) {
@@ -219,7 +129,7 @@ export class Ticket extends Store {
 
     /** The chain of a stock or an index, when the broker trades its options. */
     async #findOptions(): Promise<void> {
-        const { account, ticker } = this.#on.market
+        const { account, ticker } = this.#market
         this.hasOptions = false
         const isIndex = ticker.assetClass === 'index'
         if (
@@ -229,88 +139,19 @@ export class Ticket extends Store {
             return
         }
         try {
-            const can = await this.#on.capabilities.of(
+            const can = await this.#capabilities.of(
                 account,
                 isIndex ? 'index_options' : 'option',
             )
-            if (!this.#isFollowing(account, ticker)) {
-                return
+            if (this.#isFollowing(account, ticker)) {
+                this.hasOptions = isIndex
+                    ? can.indexOptionsSupport
+                    : can.optionsSupport
+                this.changed()
             }
-            this.hasOptions = isIndex
-                ? can.indexOptionsSupport
-                : can.optionsSupport
-            if (isIndex && this.hasOptions && this.isCharted) {
-                this.why =
-                    'An index cannot be traded. Choose one of its options.'
-            }
-            this.changed()
         } catch (error) {
             console.error(error)
         }
-    }
-
-    /** Starts an order for something else. */
-    async trade(instrument: Instrument): Promise<void> {
-        const account = this.#account
-        this.instrument = instrument
-        // A price or a size of one symbol is wrong for another. What to risk is not, in the same account.
-        this.fields = {
-            ...EMPTY,
-            risk: this.#sizedFor === account ? this.fields.risk : '',
-            type: this.can?.supportedOrderTypes[0] ?? '',
-            duration: this.can?.defaultTimeInForce ?? '',
-        }
-        this.#sizedFor = account
-        this.why = LOADING
-        this.changed()
-        if (account.id === undefined) {
-            return
-        }
-        if (instrument.assetClass === 'index') {
-            this.can = null
-            this.why = 'An index cannot be traded.'
-            this.changed()
-
-            return
-        }
-        const isStill = () =>
-            isSameInstrument(this.instrument, instrument) &&
-            this.#account === account
-        try {
-            const can = await this.#on.capabilities.of(
-                account,
-                instrument.assetClass,
-            )
-            if (isStill()) {
-                this.#offer(can, account)
-            }
-        } catch (error) {
-            if (isStill()) {
-                this.can = null
-                this.why = messageOf(error)
-                this.changed()
-            }
-        }
-    }
-
-    #offer(can: BrokerCapabilities, account: Account): void {
-        this.can = can
-        this.why =
-            can.supportedOrderTypes.length === 0
-                ? `${account.broker} does not trade ${this.instrument.symbol} through TradersPost.`
-                : !account.canTrade
-                  ? 'This app may not trade with real money yet.'
-                  : !account.enabled
-                    ? 'Enable this account in TradersPost to trade.'
-                    : account.isLocked
-                      ? 'New entries are locked for this account. You can still close positions.'
-                      : ''
-        this.fields = {
-            ...this.fields,
-            type: can.supportedOrderTypes[0] ?? '',
-            duration: can.defaultTimeInForce,
-        }
-        this.changed()
     }
 
     /** An option at the price that was picked. */
@@ -333,7 +174,7 @@ export class Ticket extends Store {
 
     /** The types of order that can be started at a price of the chart. */
     startable(): ('limit' | 'stop')[] {
-        const account = this.#account
+        const { account } = this.#market
         const { assetClass } = this.charted
         if (
             account.id === undefined ||
@@ -344,7 +185,7 @@ export class Ticket extends Store {
         ) {
             return []
         }
-        const can = this.#on.capabilities.known(account, assetClass)
+        const can = this.#capabilities.known(account, assetClass)
 
         return (['limit', 'stop'] as const).filter(
             type => can?.supportedOrderTypes.includes(type) === true,
@@ -383,19 +224,5 @@ export class Ticket extends Store {
             loss: exitOf('loss'),
         })
         this.ask('quantity')
-    }
-
-    /** Asks the person to look at the order and to send it. */
-    review(): void {
-        const { instrument, draft } = this
-        const fields = this.#sized
-        this.#on.trader.order(
-            inputOf(instrument, fields, this.extras),
-            // They are lines of the order now, and not of the next one.
-            () => this.set({ stop: '', limit: '', profit: '', loss: '' }),
-            draft === null
-                ? {}
-                : { worth: worthOf(draft, fields.type, this.#known) },
-        )
     }
 }

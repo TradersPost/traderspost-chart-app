@@ -8,7 +8,7 @@ import {
     messageOf,
     Store,
 } from '@traderspost/accounts'
-import { amountText } from '@traderspost/chart'
+import { amountText } from '@traderspost/accounts/text'
 import type {
     OptionExpiration,
     OptionStrike,

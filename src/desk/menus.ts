@@ -1,8 +1,10 @@
 import type { HeldPosition } from '@traderspost/accounts'
-import { type Place, priceText } from '@traderspost/chart'
+import { positionText, priceText, TYPE_NAMES } from '@traderspost/accounts/text'
+import type { Place } from '@traderspost/chart'
+import type { PositionAction } from '@traderspost/orders'
+import { actionText } from '@traderspost/orders/text'
 import type { OrderSide } from '@traderspost/sdk'
-import { positionText, TYPE_NAMES } from './text.ts'
-import type { Ticket } from './ticket.ts'
+import type { ChartTicket } from './ticket.ts'
 
 /** One with a `why` cannot be chosen, and says so. */
 export interface MenuAction {
@@ -22,7 +24,7 @@ export interface Menu {
 
 /** The orders that wait at a price of the chart. One on the other side of the market would fill at once or be refused, and is not offered. */
 export function priceMenu(
-    ticket: Ticket,
+    ticket: ChartTicket,
     price: number,
     { x, y }: Place,
 ): Menu {
@@ -55,10 +57,14 @@ export function priceMenu(
 /** What can be done with a position besides closing it. */
 export const positionMenu = (
     position: HeldPosition,
-    actions: MenuAction[],
+    actions: PositionAction[],
     { x, y }: Place,
 ): Menu => ({
     title: positionText(position),
-    actions,
+    actions: actions.map(action => {
+        const [label, why] = actionText(action)
+
+        return { label, why, run: action.run }
+    }),
     placed: () => [x - 20, y + 14],
 })

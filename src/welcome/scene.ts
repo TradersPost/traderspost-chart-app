@@ -1,5 +1,5 @@
 // The scene behind the sign-in: a sea of markets, and one trade that stands out in it. All of it is invented, and it only decorates.
-import { priceText } from '@traderspost/chart'
+import { priceText } from '@traderspost/accounts/text'
 import { Camera, type Point } from './camera.ts'
 import { heightAt } from './price.ts'
 import { LINES, type Sea, seaOn } from './sea.ts'

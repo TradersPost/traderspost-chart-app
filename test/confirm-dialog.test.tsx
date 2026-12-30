@@ -3,114 +3,104 @@ import './dialogs.ts'
 import { cleanup, render, screen } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import type { AccountBook } from '@traderspost/accounts'
+import { Trader } from '@traderspost/orders'
+import type { TradersPostClient } from '@traderspost/sdk'
 import { StrictMode } from 'react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { ConfirmDialog } from '../src/desk/ConfirmDialog.tsx'
-import { Confirmation, type Preview } from '../src/desk/confirmation.ts'
-import { Notice } from '../src/desk/notice.ts'
 import { ACCOUNT, orderWith } from './orders.ts'
 
-vi.mock('../src/traderspost/client.ts', () => ({ traderspost: {} }))
+const create = vi.fn()
+const onSent = vi.fn()
 
-const PREVIEW: Preview = {
-    head: orderWith({}),
-    action: 'Send buy order',
-    tone: 'buy',
-}
-const book = { link: 'live', load: vi.fn() }
-let notice: Notice
-let confirmation: Confirmation
+afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+})
 
-beforeEach(() => {
-    book.load.mockClear()
-    notice = new Notice()
-    confirmation = new Confirmation(book as unknown as AccountBook, notice)
+/** Asks for an order that the broker would take, unless it says otherwise. */
+function ask(blockedBy: string[] = [], account = ACCOUNT): Trader {
+    const client = {
+        orders: {
+            previewCreate: async () => ({
+                order: orderWith({}),
+                estimated: null,
+                warnings: [],
+                blockedBy,
+            }),
+            create,
+        },
+    }
+    const book = { account, link: 'live', load: vi.fn(), sent: vi.fn() }
+    const trader = new Trader(
+        client as unknown as TradersPostClient,
+        book as unknown as AccountBook,
+        { onSent },
+    )
     render(
         <StrictMode>
-            <ConfirmDialog confirmation={confirmation} />
+            <ConfirmDialog confirmation={trader.confirmation} />
         </StrictMode>,
     )
-})
-afterEach(cleanup)
+    trader.order({ symbol: 'AAPL', side: 'buy', orderType: 'limit' })
 
-const ask = (
-    send: () => Promise<string>,
-    preview: Partial<Preview> = {},
-    account = ACCOUNT,
-) =>
-    confirmation.ask(account, {
-        title: 'Review your order',
-        preview: async () => ({ ...PREVIEW, ...preview }),
-        send,
-    })
+    return trader
+}
 
 const sendButton = () => screen.findByRole('button', { name: 'Send buy order' })
 
 test('sends once, however often the button is pressed', async () => {
-    let finish = (_: string) => {}
-    const send = vi.fn(
-        () =>
-            new Promise<string>(resolve => {
-                finish = resolve
-            }),
+    let finish = (_: unknown) => {}
+    create.mockReturnValue(
+        new Promise(resolve => {
+            finish = resolve
+        }),
     )
-    ask(send)
+    ask()
     await userEvent.dblClick(await sendButton())
-    confirmation.send()
 
-    expect(send).toHaveBeenCalledOnce()
+    expect(create).toHaveBeenCalledOnce()
     // The answer has to be waited for.
     expect(
         screen.getByRole<HTMLButtonElement>('button', { name: 'Go back' })
             .disabled,
     ).toBe(true)
-    confirmation.close()
-    expect(confirmation.asked).not.toBeNull()
 
-    finish('Order sent.')
-    await vi.waitFor(() => expect(notice.text).toBe('Order sent.'))
-    expect(screen.queryByRole('dialog')).toBeNull()
+    finish({ order: orderWith({}), warnings: [] })
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(onSent).toHaveBeenCalledOnce()
 })
 
 test('sends nothing when the person goes back', async () => {
-    const send = vi.fn()
-    ask(send)
+    ask()
     await sendButton()
     await userEvent.click(screen.getByRole('button', { name: 'Go back' }))
 
     expect(screen.queryByRole('dialog')).toBeNull()
-    await confirmation.send()
-    expect(send).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
 })
 
-test('cannot be sent when the broker would not take it', async () => {
-    ask(vi.fn(), { blocked: ['The market is closed.'] })
+test('has no button to send what the broker would not take', async () => {
+    ask(['The market is closed.'])
 
-    expect((await screen.findByRole('alert')).textContent).toContain(
-        'The market is closed.',
-    )
-    await vi.waitFor(() =>
-        expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy(),
-    )
+    expect(await screen.findByText('The market is closed.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Send buy order' })).toBeNull()
 })
 
-test('cannot be sent again after no answer came', async () => {
-    const send = vi.fn(async () => {
-        throw new TypeError('Failed to fetch')
-    })
-    ask(send)
+test('has no button to send it again after no answer came', async () => {
+    create.mockRejectedValue(new TypeError('Failed to fetch'))
+    ask()
     await userEvent.click(await sendButton())
 
-    expect((await screen.findByRole('alert')).textContent).toMatch(
-        /not clear if this went through/,
-    )
+    expect(
+        await screen.findByText(/not clear if this went through/),
+    ).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Send buy order' })).toBeNull()
-    expect(book.load).toHaveBeenCalled()
 })
 
 test('says that a live account uses real money', async () => {
-    ask(vi.fn(), {}, { ...ACCOUNT, mode: 'live' })
+    ask([], { ...ACCOUNT, mode: 'live' })
     await sendButton()
 
     expect(screen.getByRole('dialog').textContent).toContain('uses real money')

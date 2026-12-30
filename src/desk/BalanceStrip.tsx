@@ -1,7 +1,7 @@
 import type { Balance, Worth } from '@traderspost/accounts'
+import { profitText, signedText, wayOf } from '@traderspost/accounts/text'
 import { Pending } from '../ui/Pending.tsx'
 import styles from './BalanceStrip.module.css'
-import { profitText, signedText, wayOf } from './text.ts'
 
 /** What the account is worth, above its positions. */
 export function BalanceStrip({ balance }: { balance: Balance }) {

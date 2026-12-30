@@ -146,8 +146,8 @@ To put it online:
 It is TypeScript with [React](https://react.dev) and [Vite](https://vite.dev). React draws the page (`.tsx`), and everything else is plain
 TypeScript (`.ts`) that knows nothing of it. The parts
 that every trading app needs are not here but in the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), which works with Vue,
-Svelte or no framework too: `@traderspost/accounts` keeps the positions, orders and balances, `@traderspost/chart` draws the chart with them, and
-`@traderspost/mock` is the pretend API of the demo and the tests. The two
+Svelte or no framework too: `@traderspost/accounts` keeps the positions, orders and balances, `@traderspost/chart` draws the chart with them,
+`@traderspost/orders` has the rules of the order form and sends an order once, and `@traderspost/mock` is the pretend API of the demo and the tests. The two
 meet in one small hook, [`useStore`](src/ui/use-store.ts).
 
 | Folder                                 | What is in it                                                           |
@@ -210,8 +210,8 @@ The app has the rest, which a real one needs:
 | --------------------------------------- | --------------------------------------------------- | ------------------------------------------ |
 | Sign in without a server or a secret    | `OAuth` with PKCE                                   | [`session.ts`](src/traderspost/session.ts) |
 | A client that asks for a fresh token    | `createClient({ tokenProvider })`                   | [`client.ts`](src/traderspost/client.ts)   |
-| Preview, then send an order once        | `orders.previewCreate`, `orders.create`             | [`trader.ts`](src/desk/trader.ts)          |
-| Change, cancel and close                | `orders.modify`, `orders.cancel`, `positions.close` | [`trader.ts`](src/desk/trader.ts)          |
+| Preview, then send an order once        | `orders.previewCreate`, `orders.create`             | `@traderspost/orders`                      |
+| Change, cancel and close                | `orders.modify`, `orders.cancel`, `positions.close` | `@traderspost/orders`                      |
 | Live bars, quotes, orders and positions | `stream()`                                          | `@traderspost/accounts`                    |
 | Keep up after a lost connection         | `resync()`                                          | `@traderspost/accounts`                    |
 | History, a page at a time               | `bars.list`                                         | `@traderspost/accounts`                    |

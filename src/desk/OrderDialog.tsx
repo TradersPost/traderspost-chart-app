@@ -1,25 +1,26 @@
 import { isWorking } from '@traderspost/accounts'
-import { amountText, capitalized, priceText } from '@traderspost/chart'
+import {
+    aboutText,
+    amountText,
+    capitalized,
+    durationText,
+    momentText,
+    priceOrNone,
+    priceText,
+    trailText,
+    words,
+} from '@traderspost/accounts/text'
 import type { Order } from '@traderspost/sdk'
 import { CLASS_NAMES } from '../symbols/search.ts'
 import { AccountLine } from '../ui/AccountLine.tsx'
 import { CloseButton } from '../ui/CloseButton.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
 import { useStore } from '../ui/use-store.ts'
-import type { Detail } from './confirmation.ts'
 import type { Desk } from './desk.ts'
-import { Details, Figures } from './Facts.tsx'
+import { type Detail, Details, Figures } from './Facts.tsx'
 import styles from './OrderDialog.module.css'
 import { Head, Status } from './parts.tsx'
-import {
-    aboutText,
-    dayText,
-    durationText,
-    momentText,
-    priceOrNone,
-    trailText,
-    words,
-} from './text.ts'
+import { dayText } from './text.ts'
 
 /** All there is to know of an order, and what can still be done with it. It changes as the order does. */
 export function OrderDialog({
@@ -47,7 +48,7 @@ export function OrderDialog({
             onClose={() => desk.closeDetails()}
         >
             <header className={styles.title}>
-                <h2 id="order-title">{trader.nameOf(order)} order</h2>
+                <h2 id="order-title">{desk.nameOf(order)} order</h2>
                 <Status order={order} />
                 <CloseButton
                     label="Close the order"
@@ -108,7 +109,7 @@ export function OrderDialog({
                                         {capitalized(one.side)}{' '}
                                         {aboutText(
                                             one,
-                                            trader.nameOf(one),
+                                            desk.nameOf(one),
                                         ).toLowerCase()}
                                     </span>
                                     <Status order={one} />

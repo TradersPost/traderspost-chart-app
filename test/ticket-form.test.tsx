@@ -8,13 +8,13 @@ import {
     type LiveStream,
 } from '@traderspost/accounts'
 import { Market, Quote } from '@traderspost/chart'
+import type { Trader } from '@traderspost/orders'
 import type { BrokerCapabilities, TradersPostClient } from '@traderspost/sdk'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { priceMenu } from '../src/desk/menus.ts'
 import { TicketForm } from '../src/desk/TicketForm.tsx'
-import { Ticket } from '../src/desk/ticket.ts'
-import type { Trader } from '../src/desk/trader.ts'
+import { ChartTicket } from '../src/desk/ticket.ts'
 import { ACCOUNT } from './orders.ts'
 
 vi.mock('../src/traderspost/client.ts', () => ({ traderspost: {} }))
@@ -55,7 +55,7 @@ async function open(
         } as unknown as LiveStream,
     )
     book.account = account
-    const ticket = new Ticket({
+    const ticket = new ChartTicket({
         market,
         quote,
         book,

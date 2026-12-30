@@ -1,10 +1,13 @@
+import type { HeldPosition } from '@traderspost/accounts'
+import type { Asked, Confirmation } from '@traderspost/orders'
+import { type Note, type Review, reviewOf } from '@traderspost/orders/text'
+import type { Order } from '@traderspost/sdk'
 import { useEffect, useRef } from 'react'
 import { AccountLine } from '../ui/AccountLine.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
 import { Pending } from '../ui/Pending.tsx'
 import { useStore } from '../ui/use-store.ts'
 import styles from './ConfirmDialog.module.css'
-import type { Asked, Confirmation, Note, Preview } from './confirmation.ts'
 import { Details, Figures } from './Facts.tsx'
 import { Head, Profit } from './parts.tsx'
 
@@ -29,7 +32,7 @@ export function ConfirmDialog({
 }
 
 function Question({
-    asked: { account, title, step, found, notes, expected },
+    asked,
     onSend,
     onClose,
 }: {
@@ -38,11 +41,12 @@ function Question({
     onClose: () => void
 }) {
     const back = useRef<HTMLButtonElement>(null)
+    const { account, step, found } = asked
+    const review = reviewOf(asked)
     const isSending = step === 'sending'
     const isChecking = step === 'checking'
     const isBusy = isChecking || isSending
     const canSend = step === 'ready' || isBusy
-    const shown = isChecking ? expected : found
     useEffect(() => {
         if (step === 'over') {
             back.current?.focus()
@@ -53,23 +57,25 @@ function Question({
         <Dialog
             id="confirm"
             className={styles.confirm ?? ''}
-            data-tone={shown?.blocked?.length ? '' : shown?.tone}
+            data-tone={
+                (found === null && !isChecking) || found?.blocked.length
+                    ? ''
+                    : review.tone
+            }
             aria-labelledby="confirm-title"
             canClose={!isSending}
             onClose={onClose}
         >
-            <h2 id="confirm-title">{title}</h2>
+            <h2 id="confirm-title">{review.title}</h2>
             <AccountLine account={account} />
             {isChecking && (
                 <p className="hint" role="status" data-busy>
                     Checking with the broker
                 </p>
             )}
-            {(isChecking || found !== null) && (
-                <Found found={shown ?? {}} isChecking={isChecking} />
-            )}
+            <Found review={review} />
             <div role="alert">
-                {notes.map(note => (
+                {review.notes.map(note => (
                     <NoteBox key={note.title} note={note} />
                 ))}
             </div>
@@ -91,7 +97,7 @@ function Question({
                     <button
                         type="button"
                         className={styles.send}
-                        data-tone={shown?.tone}
+                        data-tone={review.tone}
                         disabled={isBusy}
                         aria-busy={isBusy}
                         onClick={onSend}
@@ -100,7 +106,7 @@ function Question({
                             ? 'Sending'
                             : isChecking
                               ? 'Checking'
-                              : found?.action}
+                              : review.action}
                     </button>
                 )}
             </div>
@@ -108,28 +114,31 @@ function Question({
     )
 }
 
+/** What is undefined is on its way. */
 const Found = ({
-    found: { head, about, figures = [], details = [], list = [] },
-    isChecking,
+    review: { head, about, figures, details, list },
 }: {
-    found: Partial<Preview>
-    isChecking: boolean
+    review: Review
 }) => (
     <>
-        {(head || (isChecking && head === undefined)) && (
+        {head !== null && (
             <p className="head">
-                {head ? <Head one={head} /> : <Pending width="9ch" />}
+                {head === undefined ? (
+                    <Pending width="9ch" />
+                ) : (
+                    <Head one={head} />
+                )}
             </p>
         )}
-        {(about || (isChecking && about === undefined)) && (
-            <p className={styles.about}>{about || <Pending width="20ch" />}</p>
+        {about !== '' && (
+            <p className={styles.about}>{about ?? <Pending width="20ch" />}</p>
         )}
         <Figures figures={figures} />
         <Details details={details} />
         {list.length > 0 && (
             <ul className={styles.list}>
                 {list.map(({ one, about: does, profit }) => (
-                    <li key={'id' in one ? one.id : one.symbol}>
+                    <li key={keyOf(one)}>
                         <span>
                             <Head one={one} />
                         </span>
@@ -141,6 +150,8 @@ const Found = ({
         )}
     </>
 )
+
+const keyOf = (one: Order | HeldPosition) => ('id' in one ? one.id : one.symbol)
 
 const NoteBox = ({ note: { kind, title, texts } }: { note: Note }) => (
     <div className={styles.box} data-kind={kind}>
