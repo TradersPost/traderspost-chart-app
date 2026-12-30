@@ -86,7 +86,7 @@ test('says so when access is refused', async ({ page }) => {
 
 test('charts the symbol that is searched', async ({ page }) => {
     await signIn(page)
-    await page.getByLabel('Symbol').fill('eth')
+    await page.getByLabel('Symbol', { exact: true }).fill('eth')
     await page.getByRole('option', { name: 'ETH-USD' }).click()
 
     await expect(page).toHaveTitle('ETH-USD chart | TradersPost')
@@ -218,7 +218,10 @@ test('a symbol is picked on release, so that a finger can scroll the list', asyn
     page,
 }) => {
     await signIn(page)
-    const box = page.getByRole('combobox', { name: 'Symbol' })
+    const box = page.getByRole('combobox', {
+        name: 'Symbol',
+        exact: true,
+    })
     await box.click()
     await page.getByRole('option', { name: /^ETH-USD/ }).hover()
     await page.mouse.down()

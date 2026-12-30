@@ -30,7 +30,7 @@ your app should do, and the agent changes the code. The parts that are hard to g
 
     ```text
     Read README.md and AGENTS.md first. I want to turn this demo into my own app:
-    a trading app for my futures accounts, with a watchlist on the left and my daily profit at the top.
+    a trading app for my futures accounts, with two charts of the same contract and my daily profit at the top.
 
     Ask me what you need to know, and show me a short plan before you change anything.
     Try it out with the invented accounts of `npm run demo`, never with a live account.
@@ -62,6 +62,7 @@ Then try this:
 3. Search for `AAPL` and choose **Options** to pick a contract by its bid or ask.
 4. Choose another account in the menu. The order form then offers what that broker takes.
 5. Scroll the chart back in time: older candles load as you go.
+6. Choose **Replay** and a bar, and watch the past again. Then open two charts and compare.
 
 ## It works with your broker
 
@@ -118,6 +119,18 @@ It asks for as little as it needs, and TradersPost shows you the list before you
 **The chart** has live candles for stocks, crypto, forex, futures and options, from one minute to one month, with drawing tools and older candles
 as you scroll back. The address of the page holds the symbol and the timeframe, so a chart can be bookmarked.
 
+**Tools for the chart** are above it: more than 100 indicators, nine chart types, percent and logarithmic scales, other symbols to compare with, a replay
+of the past bar by bar, a picture to save and full screen. Press `?` for the keys. Drawings and indicators are there again when you come back.
+
+**Up to four charts** side by side or below each other, which can move together. The header and the order form go with the one you clicked last.
+
+![Two charts side by side in the light theme, with a watchlist beside them. All data is invented](docs/charts.png)
+
+**A watchlist** with live prices, and **price alerts:** set one with the + at a price of the chart, or with **Alerts**. The app tells you when the price is
+reached, and when an order fills, with a sound, a voice that says "Order filled" or a notification. It has to be open for that: it is no stop order.
+
+**Dark or light,** in the settings.
+
 **Your trades are on it.** Positions, open orders and fills are drawn where they happened. Drag an order to change it, and cancel or close with the
 × on its line.
 
@@ -152,16 +165,47 @@ its price is worth, and what you have in it.
 
 Some ideas to ask your agent for:
 
-- "Add a watchlist beside the chart with live prices."
+- "Group my watchlist by sector, and sort it by today's change."
 - "Show today's closed trades and their total profit."
 - "Add an alert when the price crosses a line I draw."
-- "Give it a light theme with my colors."
+- "Give it my colors, in dark and in light."
 
 To put it online:
 
 1. Run `npm run build`. The app is then in `dist/`: static files for any web host, with nothing to run on a server.
 2. Serve it over `https` at the root of a domain. It registers that address with TradersPost by itself at the first sign-in.
 3. Give it your own logo (`src/assets/`; the TradersPost ones are trademarks) and your own name (`appName` in [`sign-in.ts`](src/traderspost/sign-in.ts), which people see when they sign in), and keep the Vela mark on the chart and the `NOTICE.txt` in the build.
+
+## Keep it on your server
+
+The app remembers your watchlist, price alerts, indicators, drawings, the theme and what is open in the browser. To have that on every device of a person, keep it on your server. It is one call,
+as the first thing in `open` of [`main.tsx`](src/main.tsx), when the person is signed in and before the page is drawn:
+
+```ts
+import { openServerStorage, setStorage } from '@traderspost/accounts'
+
+setStorage(
+    await openServerStorage({
+        // Everything of this person: { 'traderspost-theme': 'light', ... }
+        load: () => fetch('/api/kept').then(answer => answer.json()),
+        save: async (key, value) => {
+            const answer = await fetch(`/api/kept/${encodeURIComponent(key)}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(value),
+                keepalive: true,
+            })
+            if (!answer.ok) {
+                throw new Error(`Not saved: ${answer.status}`)
+            }
+        },
+    }),
+)
+```
+
+Nothing else in the app changes: the parts of the App Kit keep theirs there, and what you add with `readStored` and `writeStored` goes there too. Your server needs a sign-in of its own and one
+table with the person, the key and the value. More is in the
+[App Kit](https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/accounts#keep-it-on-your-server). The tokens of TradersPost stay in the tab.
 
 ## Find your way in the code
 
@@ -226,7 +270,7 @@ await stream.start()
 
 The app has the rest, which a real one needs:
 
-|                                         | SDK                                                 | Here                                     |
+| What                                    | SDK                                                 | Here                                     |
 | --------------------------------------- | --------------------------------------------------- | ---------------------------------------- |
 | Sign in without a server or a secret    | `OAuth` with PKCE                                   | `@traderspost/sign-in`                   |
 | A client that asks for a fresh token    | `createClient({ tokenProvider })`                   | [`client.ts`](src/traderspost/client.ts) |

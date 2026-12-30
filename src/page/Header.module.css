@@ -43,6 +43,10 @@
 .timeframes {
     overflow-x: auto;
 }
+.tools {
+    display: flex;
+    gap: 8px;
+}
 .data {
     margin-left: auto;
     font-size: 13px;
@@ -66,6 +70,10 @@
     .picked,
     .whose {
         width: 100%;
+    }
+    /* There is only room for one. */
+    .charts {
+        display: none;
     }
     .timeframes {
         width: 100%;

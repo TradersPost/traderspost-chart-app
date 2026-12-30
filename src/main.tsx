@@ -3,6 +3,8 @@
 import { startApp, WaitingPage } from '@traderspost/react'
 import type { ReactNode } from 'react'
 import { Brand } from './page/Brand.tsx'
+// The theme is there before anything is drawn.
+import { theme } from './theme.ts'
 import { signIn } from './traderspost/sign-in.ts'
 import { ArrivalScreen } from './welcome/ArrivalScreen.tsx'
 import { Arrival } from './welcome/arrival.ts'
@@ -13,9 +15,11 @@ await startApp({
     logo: <Brand />,
     welcome: reason => <SignIn reason={reason} />,
     open: async ({ show, isNew }) => {
-        // Only right after signing in, and never for those who want less motion.
+        // Only right after signing in, and never for those who want less motion. Its scene is a dark one, which a light page would break.
         const arrival = new Arrival(
-            isNew && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+            isNew &&
+                !theme.isLight &&
+                !matchMedia('(prefers-reduced-motion: reduce)').matches,
         )
         const showUnder = (shown: ReactNode) =>
             show(

@@ -17,6 +17,11 @@ export function SignIn({ reason }: { reason: NotSignedIn | null }) {
         onSignIn: () => goToSignIn(isLive),
     })
 
+    // The scene is a dark one, whatever the theme of the app is. The page is left from here.
+    useEffect(() => {
+        document.documentElement.dataset.theme = 'dark'
+    }, [])
+
     return (
         <main className={styles.page} aria-labelledby="sign-in-title">
             <Background isDiving={isLeaving} />

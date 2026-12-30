@@ -7,7 +7,7 @@ import {
     type Capabilities,
     type LiveStream,
 } from '@traderspost/accounts'
-import { Market, Quote } from '@traderspost/chart'
+import { Market, Quote, type TradingChart } from '@traderspost/chart'
 import type { Trader } from '@traderspost/orders'
 import type { BrokerCapabilities, TradersPostClient } from '@traderspost/sdk'
 import { StrictMode } from 'react'
@@ -56,8 +56,7 @@ async function open(
     )
     book.account = account
     const ticket = new ChartTicket({
-        market,
-        quote,
+        charted: () => ({ market, quote }) as TradingChart,
         book,
         trader: { order } as unknown as Trader,
         capabilities: {
@@ -185,9 +184,9 @@ test('the chart offers only orders that wait, also with an option in the form', 
         supportedOrderTypes: ['market', 'limit', 'stop'],
     })
     const offered = () =>
-        priceMenu(ticket, 110, { x: 0, y: 0 }).actions.map(
-            ({ side, label }) => `${side} ${label}`,
-        )
+        priceMenu(ticket, 110, { x: 0, y: 0 }, () => {})
+            .actions.filter(({ side }) => side !== undefined)
+            .map(({ side, label }) => `${side} ${label}`)
     const waiting = offered()
     expect(waiting).toHaveLength(2)
 
@@ -210,4 +209,18 @@ test('a field is focused each time it is asked for', async () => {
         expect(document.activeElement).toBe(field('Stop loss'))
         await act(async () => field('Quantity').focus())
     }
+})
+
+test('the chart offers an alert at a price, also when nothing can be ordered', async () => {
+    const { ticket } = await open({ supportedOrderTypes: ['market'] })
+    const onAlert = vi.fn()
+    const at = (price: number) =>
+        priceMenu(ticket, price, { x: 0, y: 0 }, onAlert).actions
+    const [alert] = at(110)
+    expect(at(110)).toHaveLength(1)
+    expect(alert?.label).toBe('Price alert')
+    alert?.run()
+    expect(onAlert).toHaveBeenCalledOnce()
+    // There is nothing to wait for at the price of now.
+    expect(at(100)).toHaveLength(0)
 })

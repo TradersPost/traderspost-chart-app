@@ -1,0 +1,26 @@
+.column {
+    grid-area: 1 / 2 / 3 / 3;
+    width: 280px;
+    overflow-y: auto;
+    padding: 14px 12px;
+    border-left: 1px solid var(--tp-line);
+    background: var(--tp-page);
+}
+.column header {
+    display: flex;
+    align-items: baseline;
+    margin-bottom: 10px;
+}
+.column h2 {
+    margin: 0;
+    font-size: 15px;
+}
+@media (max-width: 800px) {
+    .column {
+        position: fixed;
+        z-index: 20;
+        inset: 0;
+        width: auto;
+        border: 0;
+    }
+}
