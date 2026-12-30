@@ -13,6 +13,8 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         baseURL: 'http://127.0.0.1:8899',
         viewport: { width: 1440, height: 900 },
+        // One frame of the scene behind the sign-in, as a machine without a graphics card is slow at it.
+        contextOptions: { reducedMotion: 'reduce' },
         actionTimeout: 5_000,
         trace: 'retain-on-failure',
     },

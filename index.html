@@ -10,32 +10,76 @@
         />
         <meta name="referrer" content="no-referrer" />
         <title>Chart | TradersPost</title>
+        <link rel="icon" href="/src/assets/traderspost-icon.svg" />
         <link rel="stylesheet" href="/src/style.css" />
     </head>
     <body class="signed-out">
         <section id="sign-in" aria-labelledby="sign-in-title" hidden>
+            <canvas id="welcome-scene" aria-hidden="true"></canvas>
+            <div id="welcome" aria-hidden="true">
+                <span id="welcome-profit">Take profit</span>
+                <span id="welcome-entry">Your trade</span>
+                <span id="welcome-loss">Stop loss</span>
+                <span id="welcome-price"></span>
+            </div>
+            <img
+                class="logo"
+                src="/src/assets/traderspost-logo.svg"
+                alt="TradersPost"
+                width="208"
+                height="22"
+            />
             <form id="sign-in-form">
-                <h1 id="sign-in-title">Connect your TradersPost account</h1>
+                <h1 id="sign-in-title">Your trades, on&nbsp;the&nbsp;chart.</h1>
                 <p>
-                    See your charts, positions and orders here. You sign in on
-                    TradersPost, and this app never sees your password.
+                    Live candles, with your positions and orders right on them.
+                    Drag an order to change it.
                 </p>
-                <label class="check">
-                    <input type="checkbox" id="sign-in-live" />
-                    Also allow trading with real money
-                </label>
-                <p class="help">
-                    Without it you can trade in paper accounts and only look at
-                    live ones.
-                </p>
+                <div id="sign-in-choice">
+                    <label class="check">
+                        <input
+                            type="checkbox"
+                            id="sign-in-live"
+                            aria-describedby="sign-in-live-help"
+                        />
+                        Also allow trading with real money
+                    </label>
+                    <p class="help" id="sign-in-live-help">
+                        Without it you can trade in paper accounts and only look
+                        at live ones.
+                    </p>
+                </div>
                 <p id="sign-in-why" role="alert"></p>
                 <button type="submit" id="sign-in-go">
                     Sign in to TradersPost
                 </button>
+                <p class="help">
+                    You sign in on TradersPost. This app never sees your
+                    password.
+                </p>
             </form>
+            <footer>
+                A demo built with the TradersPost SDK. Not trading advice.
+                <a
+                    href="https://github.com/TradersPost/traderspost-chart-demo"
+                    target="_blank"
+                    rel="noreferrer"
+                    >See the code</a
+                >
+            </footer>
         </section>
         <header>
             <div class="row">
+                <picture class="brand">
+                    <source
+                        media="(max-width: 1100px)"
+                        srcset="/src/assets/traderspost-icon.svg"
+                    />
+                    <img
+                        src="/src/assets/traderspost-logo.svg"
+                        alt="TradersPost"
+                    />
+                </picture>
                 <div class="picker">
                     <label for="symbol" class="hint">Symbol</label>
                     <input

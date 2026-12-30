@@ -57,7 +57,7 @@ To put it online:
 
 1. Run `npm run build`. The app is then in `dist/`: static files for any web host, with nothing to run on a server.
 2. Serve it over `https` at the root of a domain. It registers that address with TradersPost by itself at the first sign-in.
-3. Give it your own name (`APP_NAME` in [`session.ts`](src/traderspost/session.ts), which people see when they sign in), and keep the Vela mark on the chart and the `NOTICE.txt` in the build.
+3. Give it your own logo (`src/assets/`; the TradersPost ones are trademarks) and your own name (`APP_NAME` in [`session.ts`](src/traderspost/session.ts), which people see when they sign in), and keep the Vela mark on the chart and the `NOTICE.txt` in the build.
 
 ## What it shows of the SDK
 

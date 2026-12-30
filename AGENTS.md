@@ -43,6 +43,7 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 | `src/trades/`      | Positions, orders and fills drawn on the chart                           |
 | `src/desk/`        | The table, the order form, the option chain and the confirmations        |
 | `src/symbols/`     | Search                                                                   |
+| `src/welcome/`     | The 3D scene behind the sign-in. It only decorates                       |
 | `src/app.ts`       | Puts them together                                                       |
 | `mock/`            | A stand-in for the API with invented data. Not part of the build         |
 | `test/`, `e2e/`    | Unit tests (Vitest) and browser tests (Playwright)                       |

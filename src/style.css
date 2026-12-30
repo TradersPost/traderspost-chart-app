@@ -987,30 +987,156 @@ dialog::backdrop {
 }
 
 /* Nothing of the page is there before the sign-in. */
+.signed-out {
+    height: auto;
+    min-height: 100dvh;
+}
 .signed-out > :not(#sign-in) {
     display: none;
 }
 #sign-in {
+    position: relative;
     flex: 1;
     display: grid;
-    place-items: center;
-    padding: 24px;
+    grid-template-rows: auto 1fr auto;
+    min-height: 100dvh;
+    padding: clamp(24px, 4vw, 56px) clamp(24px, 6vw, 96px);
+    overflow: hidden;
+}
+#sign-in > :not(canvas, #welcome) {
+    position: relative;
+}
+#welcome-scene,
+#welcome {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+/* The words stay easy to read on it. */
+#sign-in::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    background: linear-gradient(to right, var(--page) 30%, transparent 64%);
+}
+#welcome-scene {
+    z-index: -1;
+}
+#sign-in {
+    isolation: isolate;
+}
+#welcome {
+    pointer-events: none;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+#welcome span {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: #06131d;
+}
+#welcome-profit {
+    background: #0bb894;
+}
+#welcome-entry {
+    background: var(--accent);
+}
+#welcome-loss {
+    background: #f7384a;
+}
+#welcome-price {
+    margin-left: 96px;
+    background: var(--text);
+}
+@media (prefers-reduced-motion: no-preference) {
+    #sign-in > .logo,
+    #sign-in-form > *,
+    #sign-in > footer {
+        animation: arrive 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+    }
+    #sign-in-form > :nth-child(1) {
+        animation-delay: 0.1s;
+    }
+    #sign-in-form > :nth-child(2) {
+        animation-delay: 0.2s;
+    }
+    #sign-in-form > :nth-child(n + 3),
+    #sign-in > footer {
+        animation-delay: 0.3s;
+    }
+}
+@keyframes arrive {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+}
+#sign-in .logo {
+    height: auto;
 }
 #sign-in-form {
-    max-width: 400px;
+    align-self: center;
+    width: min(100%, 440px);
     display: grid;
-    gap: 14px;
+    gap: 20px;
+    padding: 40px 0;
+    font-size: 16px;
+    line-height: 1.5;
 }
 #sign-in h1 {
     margin: 0;
-    font-size: 22px;
-    line-height: 1.25;
+    font-size: clamp(42px, 5.8vw, 84px);
+    font-weight: 800;
+    line-height: 0.98;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
 }
 #sign-in p {
     margin: 0;
 }
+#sign-in-form > p:first-of-type {
+    color: #c3ced8;
+    font-size: 18px;
+}
 #sign-in .help {
-    color: var(--muted);
+    font-size: 14px;
+}
+#sign-in-choice {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+}
+#sign-in-choice .check {
+    justify-self: start;
+    padding: 0;
+    gap: 10px;
+    color: var(--text);
+}
+#sign-in-choice input {
+    appearance: none;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border: 1.5px solid #5b7488;
+    border-radius: 6px;
+    background: var(--raised) center / 14px no-repeat;
+}
+#sign-in-choice input:checked {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%2306131d' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E");
+}
+#sign-in-choice .help {
+    padding-left: 30px;
+    text-wrap: pretty;
 }
 #sign-in-why {
     color: var(--wait);
@@ -1019,12 +1145,70 @@ dialog::backdrop {
     display: none;
 }
 #sign-in-go {
+    padding: 14px 20px;
     background: var(--accent);
     border-color: var(--accent);
     color: #06131d;
-    font-weight: 600;
-    padding: 10px 16px;
+    font-weight: 700;
+    transition: filter 0.15s;
+}
+#sign-in-go:hover:enabled {
+    filter: brightness(1.12);
 }
 #sign-in-go:disabled {
-    opacity: 0.6;
+    filter: saturate(0.6) brightness(0.75);
+}
+#sign-in footer {
+    color: var(--muted);
+    font-size: 13px;
+}
+#sign-in footer a {
+    color: var(--accent);
+}
+/* The chart on top, the words below it. */
+@media (max-width: 800px) {
+    #sign-in {
+        padding-bottom: 20px;
+    }
+    #welcome-scene,
+    #welcome {
+        height: 50dvh;
+    }
+    #sign-in::before {
+        background: linear-gradient(
+            to bottom,
+            transparent 22dvh,
+            var(--page) 47dvh
+        );
+    }
+    #welcome {
+        font-size: 11px;
+    }
+    #welcome span {
+        padding: 2px 7px;
+        margin-left: -28px;
+    }
+    #sign-in-form {
+        align-self: end;
+        width: 100%;
+        gap: 16px;
+        padding: 26dvh 0 24px;
+    }
+}
+@media (max-width: 1200px) {
+    #welcome-price {
+        display: none;
+    }
+}
+.brand {
+    display: flex;
+    margin-right: 4px;
+}
+.brand img {
+    height: 16px;
+}
+@media (max-width: 1100px) {
+    .brand img {
+        height: 22px;
+    }
 }
