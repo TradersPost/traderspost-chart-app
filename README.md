@@ -2,8 +2,9 @@
 
 **One trading app for every broker TradersPost supports.** A chart with live candles, your positions and orders on it, and an order form. Built
 with React, the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit) and the
-[TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own
-trading app from it.
+[TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk).
+
+**Made to be changed by you and your AI coding agent:** take it as the start of [your own app](#build-your-own-app-from-it).
 
 **Works with** Tradovate · NinjaTrader · TradeStation · Alpaca · Interactive Brokers · ProjectX · Robinhood · tastytrade · Webull ·
 E\*TRADE · Tradier · Coinbase · Kraken · Binance · OANDA · Public.com · Crypto.com · Bybit · [all of them](https://traderspost.io/connections)
@@ -15,9 +16,31 @@ E\*TRADE · Tradier · Coinbase · Kraken · Binance · OANDA · Public.com · C
 > **A demo, not trading advice.** It can place real orders if you allow live trading. Try it with a paper account, read the code before you
 > trust it with money, and use it at your own risk.
 
-[Try it](#try-it-in-a-minute) · [Your broker](#it-works-with-your-broker) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
+[Build your own](#build-your-own-app-from-it) · [Try it](#try-it-in-a-minute) · [Your broker](#it-works-with-your-broker) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
 [Make it yours](#make-it-yours) · [The SDK in it](#what-it-shows-of-the-sdk) · [How it works](#how-it-works) ·
 [When something is off](#when-something-is-off)
+
+## Build your own app from it
+
+**This repository is a starting point for you and an AI coding agent,** such as [Claude Code](https://claude.com/claude-code), [Codex](https://openai.com/codex) or [Cursor](https://cursor.com). You say what
+your app should do, and the agent changes the code. The parts that are hard to get right are here already: the sign-in, live prices and positions, orders that are confirmed and sent once.
+
+1. **Get the code** and run it with invented accounts, as [below](#try-it-in-a-minute).
+2. **Open the folder in your agent** and tell it what you want to make:
+
+    ```text
+    Read README.md and AGENTS.md first. I want to turn this demo into my own app:
+    a trading app for my futures accounts, with a watchlist on the left and my daily profit at the top.
+
+    Ask me what you need to know, and show me a short plan before you change anything.
+    Try it out with the invented accounts of `npm run demo`, never with a live account.
+    When it works, run `npm run check` and `npm run test:e2e`, and show me how it looks.
+    ```
+
+3. **Look at it, and ask for the next change.** There are more ideas under [Make it yours](#make-it-yours).
+
+[AGENTS.md](AGENTS.md) is written for the agent: where things are, how to test a change, and what must never break, such as sending an order twice.
+Most agents read it by themselves. Before you trade real money with what you made, have the code that sends orders reviewed, and try it with a paper account.
 
 ## Try it in a minute
 
@@ -127,8 +150,7 @@ its price is worth, and what you have in it.
 
 ## Make it yours
 
-Fork it, run `npm run demo`, and change it. [AGENTS.md](AGENTS.md) tells AI coding tools such as Claude Code, Codex and Cursor how the
-app works and what must not break, such as sending an order twice. Some ideas to ask for:
+Some ideas to ask your agent for:
 
 - "Add a watchlist beside the chart with live prices."
 - "Show today's closed trades and their total profit."
