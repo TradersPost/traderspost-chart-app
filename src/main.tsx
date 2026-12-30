@@ -2,13 +2,11 @@
 
 import { startApp, WaitingPage } from '@traderspost/react'
 import type { ReactNode } from 'react'
-import { Brand } from './page/Header.tsx'
-import { TradingPage } from './page/TradingPage.tsx'
+import { Brand } from './page/Brand.tsx'
 import { signIn } from './traderspost/sign-in.ts'
 import { ArrivalScreen } from './welcome/ArrivalScreen.tsx'
 import { Arrival } from './welcome/arrival.ts'
 import { SignIn } from './welcome/SignIn.tsx'
-import { openWorkspace } from './workspace.ts'
 
 await startApp({
     signIn,
@@ -29,6 +27,11 @@ await startApp({
         showUnder(
             <WaitingPage logo={<Brand />} onSignOut={() => signIn.end()} />,
         )
+        // The chart is most of the app, and the sign-in does without it.
+        const [{ openWorkspace }, { TradingPage }] = await Promise.all([
+            import('./workspace.ts'),
+            import('./page/TradingPage.tsx'),
+        ])
         const workspace = await openWorkspace(signIn.scopes, arrival)
         showUnder(<TradingPage workspace={workspace} arrival={arrival} />)
         arrival.ready(workspace.chart.status, () =>

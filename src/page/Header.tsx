@@ -3,7 +3,6 @@ import { TIMEFRAMES } from '@traderspost/chart'
 import {
     AccountMenu,
     CONNECT_PAGE,
-    Logo,
     Pending,
     StatusLight,
     SymbolPicker,
@@ -16,15 +15,8 @@ import { signIn } from '../traderspost/sign-in.ts'
 import { Check } from '../ui/Field.tsx'
 import { InfoButton } from '../ui/InfoButton.tsx'
 import type { Workspace } from '../workspace.ts'
+import { Brand } from './Brand.tsx'
 import styles from './Header.module.css'
-
-/** The logo, or only its sign where the header is full. */
-export const Brand = () => (
-    <>
-        <Logo className={styles.words ?? ''} />
-        <Logo className={styles.sign ?? ''} isIcon />
-    </>
-)
 
 /** Whose chart it is, of what, and how: each choice is there at once. */
 export function Header({
