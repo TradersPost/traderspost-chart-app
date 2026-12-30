@@ -10,6 +10,10 @@
     display: grid;
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
 }
+/* The one button of a dialog. */
+.wide {
+    flex: 1;
+}
 /* After a sign-in they come in around the chart, over the scene that becomes it. */
 .page[data-arrival="waiting"],
 .page[data-arrival="flying"],

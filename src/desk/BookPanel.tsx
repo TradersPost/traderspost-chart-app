@@ -1,40 +1,19 @@
+import type { Instrument, Notice } from '@traderspost/accounts'
+import { LINK_NOTES, orderText, positionText } from '@traderspost/accounts/text'
 import {
-    type Account,
-    type AccountBook,
-    type HeldPosition,
-    hasCode,
-    type Instrument,
-    keyOfPosition,
-    type Notice,
-    needsReconnect,
-    orderTime,
-} from '@traderspost/accounts'
-import {
-    amountText,
-    DURATION_NAMES,
-    LINK_NOTES,
-    orderText,
-    percentText,
-    positionText,
-    priceOrNone,
-    profitText,
-    sizeOf,
-    typeOf,
-    waitsFor,
-    wayOf,
-    when,
-    words,
-} from '@traderspost/accounts/text'
-import { Pending, useStore } from '@traderspost/react'
-import type { Order } from '@traderspost/sdk'
-import { type ReactNode, useState } from 'react'
-import { InfoButton } from '../ui/InfoButton.tsx'
-import { BalanceStrip } from './BalanceStrip.tsx'
+    BalanceStrip,
+    Button,
+    InfoButton,
+    OpenOrdersTable,
+    PastOrdersTable,
+    Pending,
+    PositionsTable,
+    useStore,
+} from '@traderspost/react'
+import { useState } from 'react'
 import styles from './BookPanel.module.css'
 import type { Desk } from './desk.ts'
 import { kept } from './kept.ts'
-import { Side, Status } from './parts.tsx'
-import { type Column, Table } from './Table.tsx'
 
 /** Ticks come faster than anyone reads. */
 const DRAW_MS = 50
@@ -79,7 +58,7 @@ export function BookPanel({ desk, onChart }: ListProps) {
             data-folded={isFolded}
             aria-label="Positions and orders"
         >
-            <BalanceStrip balance={book.balance} />
+            <BalanceStrip book={book} />
             <div className={styles.bar}>
                 <div className={styles.tabs} role="tablist">
                     {TABS.map(({ key, name, more }) => (
@@ -138,11 +117,7 @@ export function BookPanel({ desk, onChart }: ListProps) {
                 </button>
             </div>
             <div id="book-rows" className={styles.rows} hidden={isFolded}>
-                {counts[tab] > 0 ? (
-                    <List desk={desk} onChart={onChart} />
-                ) : (
-                    <Nothing tab={tab} book={book} />
-                )}
+                <List desk={desk} onChart={onChart} />
             </div>
         </section>
     )
@@ -154,108 +129,23 @@ function NoticeText({ notice }: { notice: Notice }) {
     return <output className={styles.notice}>{notice.text}</output>
 }
 
-/** What a list says while there is nothing in it. */
-const EMPTY: Record<Tab, [title: string, hint: string]> = {
-    positions: [
-        'No open positions',
-        'What you buy or sell short is here, with its profit as the price moves.',
-    ],
-    open: [
-        'No open orders',
-        'Orders that wait for their price are here and on the chart.',
-    ],
-    past: [
-        'No closed orders',
-        'Orders that filled, were canceled or were refused are here.',
-    ],
-}
-
-function Nothing({ tab, book }: { tab: Tab; book: AccountBook }) {
-    if (book.read === 'failed') {
-        return (
-            <p className={styles.none}>{reasonOf(book.error, book.account)}</p>
-        )
-    }
-    if (book.read !== 'ready') {
-        return (
-            <div className={styles.waiting} aria-busy>
-                <span className="tp-hint">Loading</span>
-                {['9ch', '7ch', '8ch'].map(width => (
-                    <p key={width}>
-                        <Pending width={width} />
-                        <Pending width="4ch" />
-                        <Pending width="7ch" />
-                        <Pending width="7ch" />
-                    </p>
-                ))}
-            </div>
-        )
-    }
-    const [title, hint] = EMPTY[tab]
-
-    return (
-        <div className={styles.none}>
-            <strong>{title}</strong>
-            <p>{hint}</p>
-        </div>
-    )
-}
-
-/** Why nothing is shown, and what to do about it. */
-function reasonOf(error: unknown, account: Account): string {
-    if (needsReconnect(error)) {
-        return `Reconnect ${account.broker} to see your positions and orders.`
-    }
-    if (hasCode(error, 'connection_account_disabled')) {
-        return 'Enable this account in TradersPost to see your positions and orders.'
-    }
-
-    return 'Your positions and orders could not be loaded.'
-}
-
 function Positions({ desk, onChart }: ListProps) {
     const { book, trader, actions } = desk
-    const columns: Column<HeldPosition>[] = [
-        symbolColumn(onChart),
-        SIDE,
-        {
-            name: 'Quantity',
-            isNumber: true,
-            cell: ({ quantity }) => amountText(quantity),
-        },
-        {
-            name: 'Average price',
-            isNumber: true,
-            cell: position => priceOrNone(position.averageEntryPrice),
-        },
-        {
-            name: 'Price',
-            isNumber: true,
-            cell: position => priceOrNone(book.priceOf(position)),
-        },
-        {
-            name: 'Open profit',
-            isNumber: true,
-            cell: position => (
-                <span data-way={wayOf(book.profitOf(position))}>
-                    {profitText(book.profitOf(position))}
-                    <span className={styles.percent}>
-                        {percentText(position, book.priceOf(position))}
-                    </span>
-                </span>
-            ),
-        },
-        {
-            name: '',
-            cell: position => (
-                <Actions>
+
+    return (
+        <PositionsTable
+            book={book}
+            onSymbol={one => onChart({ ...one, about: '' })}
+            onOpen={position => desk.showSymbol(position)}
+            actions={position => (
+                <>
                     <InfoButton
                         label={position.symbol}
                         onClick={() => desk.showSymbol(position)}
                     />
                     {actions.of(position).length > 0 && (
-                        <button
-                            type="button"
+                        <Button
+                            size="small"
                             title="More"
                             aria-label={`More: ${positionText(position)}`}
                             onClick={({ currentTarget }) => {
@@ -268,173 +158,74 @@ function Positions({ desk, onChart }: ListProps) {
                             }}
                         >
                             ⋯
-                        </button>
+                        </Button>
                     )}
                     {book.account.canTrade && (
-                        <button
-                            type="button"
+                        <Button
+                            size="small"
                             aria-label={`Close: ${positionText(position)}`}
                             onClick={() => trader.close(position)}
                         >
                             Close
-                        </button>
+                        </Button>
                     )}
-                </Actions>
-            ),
-        },
-    ]
-
-    return (
-        <Table
-            columns={columns}
-            rows={[...book.positions.values()].sort((a, b) =>
-                a.symbol.localeCompare(b.symbol),
+                </>
             )}
-            keyOfRow={keyOfPosition}
-            onOpen={position => desk.showSymbol(position)}
         />
     )
 }
 
 function OpenOrders({ desk, onChart }: ListProps) {
     const { book, trader, capabilities } = desk
-    const columns: Column<Order>[] = [
-        symbolColumn(onChart),
-        SIDE,
-        { name: 'Type', cell: order => desk.nameOf(order) },
-        {
-            name: 'Quantity',
-            isNumber: true,
-            cell: order =>
-                Number(order.filledQuantity) > 0
-                    ? `${amountText(order.filledQuantity)} of ${sizeOf(order)}`
-                    : sizeOf(order),
-        },
-        { name: 'Price', isNumber: true, cell: waitsFor },
-        {
-            name: 'Duration',
-            cell: ({ timeInForce }) =>
-                DURATION_NAMES[timeInForce] ?? words(timeInForce),
-        },
-        { name: 'Status', cell: order => <Status order={order} /> },
-        {
-            name: '',
-            cell: order => (
-                <Actions>
+
+    return (
+        <OpenOrdersTable
+            book={book}
+            nameOf={order => desk.nameOf(order)}
+            onSymbol={one => onChart({ ...one, about: '' })}
+            onOpen={order => desk.showOrder(order)}
+            actions={order => (
+                <>
                     <InfoButton
                         label={orderText(order)}
                         onClick={() => desk.showOrder(order)}
                     />
                     {capabilities.editable(book.account, order).length > 0 && (
-                        <button
-                            type="button"
+                        <Button
+                            size="small"
                             aria-label={`Edit: ${orderText(order)}`}
                             onClick={() => desk.edit(order)}
                         >
                             Edit
-                        </button>
+                        </Button>
                     )}
                     {book.account.canTrade && (
-                        <button
-                            type="button"
+                        <Button
+                            size="small"
                             aria-label={`Cancel: ${orderText(order)}`}
                             onClick={() => trader.cancel(order)}
                         >
                             Cancel
-                        </button>
-                    )}
-                </Actions>
-            ),
-        },
-    ]
-
-    return (
-        <Table
-            columns={columns}
-            rows={book.working}
-            keyOfRow={idOfOrder}
-            onOpen={order => desk.showOrder(order)}
-        />
-    )
-}
-
-function PastOrders({ desk, onChart }: ListProps) {
-    const { book } = desk
-    const columns: Column<Order>[] = [
-        symbolColumn(onChart),
-        SIDE,
-        { name: 'Type', cell: typeOf },
-        { name: 'Quantity', isNumber: true, cell: sizeOf },
-        {
-            name: 'Average fill',
-            isNumber: true,
-            cell: order => priceOrNone(order.averageFillPrice),
-        },
-        {
-            name: 'Status',
-            cell: order => (
-                <>
-                    <Status order={order} />
-                    {order.rejectReason && (
-                        <span
-                            className={styles.reason}
-                            title={order.rejectReason}
-                        >
-                            {order.rejectReason}
-                        </span>
+                        </Button>
                     )}
                 </>
-            ),
-        },
-        { name: 'Time', cell: order => when(orderTime(order)) },
-        {
-            name: '',
-            cell: order => (
-                <Actions>
-                    <InfoButton
-                        label={orderText(order)}
-                        onClick={() => desk.showOrder(order)}
-                    />
-                </Actions>
-            ),
-        },
-    ]
-
-    return (
-        <Table
-            columns={columns}
-            rows={book.past}
-            keyOfRow={idOfOrder}
-            onOpen={order => desk.showOrder(order)}
+            )}
         />
     )
 }
 
-const LISTS = { positions: Positions, open: OpenOrders, past: PastOrders }
-
-const idOfOrder = ({ id }: Order) => id ?? ''
-
-const SIDE: Column<{ side: string }> = {
-    name: 'Side',
-    cell: ({ side }) => <Side side={side} />,
-}
-
-const symbolColumn = (
-    onChart: ListProps['onChart'],
-): Column<Pick<Instrument, 'symbol' | 'assetClass'>> => ({
-    name: 'Symbol',
-    cell: ({ symbol, assetClass }) => (
-        <button
-            type="button"
-            className={styles.symbol}
-            aria-label={`${symbol}: Show the chart of ${symbol}`}
-            onClick={() => onChart({ symbol, assetClass, about: '' })}
-        >
-            {symbol}
-        </button>
-    ),
-})
-
-const Actions = ({ children }: { children: ReactNode }) => (
-    <span className={styles.actions}>{children}</span>
+const PastOrders = ({ desk, onChart }: ListProps) => (
+    <PastOrdersTable
+        book={desk.book}
+        onSymbol={one => onChart({ ...one, about: '' })}
+        onOpen={order => desk.showOrder(order)}
+        actions={order => (
+            <InfoButton
+                label={orderText(order)}
+                onClick={() => desk.showOrder(order)}
+            />
+        )}
+    />
 )
+
+const LISTS = { positions: Positions, open: OpenOrders, past: PastOrders }

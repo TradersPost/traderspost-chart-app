@@ -9,6 +9,7 @@ import {
     isWorking,
     type LiveStream,
     Notice,
+    OptionChain,
     Store,
 } from '@traderspost/accounts'
 import {
@@ -16,14 +17,18 @@ import {
     minMoveOf,
     type Place,
     type Quote,
+    SymbolDetails,
 } from '@traderspost/chart'
 import { type Confirmation, PositionActions, Trader } from '@traderspost/orders'
-import { nameOf, sentText } from '@traderspost/orders/text'
+import {
+    type Menu,
+    nameOf,
+    positionMenu,
+    sentText,
+} from '@traderspost/orders/text'
 import type { Order } from '@traderspost/sdk'
-import { SymbolDetails } from '../symbols/details.ts'
 import { traderspost } from '../traderspost/client.ts'
-import { OptionChain } from './chain.ts'
-import { type Menu, positionMenu, priceMenu } from './menus.ts'
+import { priceMenu } from './menus.ts'
 import { ChartTicket } from './ticket.ts'
 
 export class Desk extends Store {
@@ -123,10 +128,15 @@ export class Desk extends Store {
             .#market.ticker,
     ): void {
         this.closeDetails()
-        this.symbol = new SymbolDetails(this.#stream, this.#market, {
-            symbol,
-            assetClass,
-        })
+        this.symbol = new SymbolDetails(
+            traderspost,
+            this.#stream,
+            this.#market,
+            {
+                symbol,
+                assetClass,
+            },
+        )
         this.changed()
     }
 
@@ -138,7 +148,7 @@ export class Desk extends Store {
 
     openChain(): void {
         const { account, ticker } = this.#market
-        this.chain = new OptionChain(this.#stream, account, ticker)
+        this.chain = new OptionChain(traderspost, this.#stream, account, ticker)
         this.changed()
     }
 

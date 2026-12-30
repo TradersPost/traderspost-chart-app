@@ -148,17 +148,15 @@ TypeScript (`.ts`) that knows nothing of it. The parts
 that every trading app needs are not here but in the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), which works with Vue,
 Svelte or no framework too: `@traderspost/accounts` keeps the positions, orders and balances, `@traderspost/chart` draws the chart with them,
 `@traderspost/orders` has the rules of the order form and sends an order once, `@traderspost/sign-in` signs people in, and `@traderspost/mock` is the
-pretend API of the demo and the tests. `@traderspost/react` has what they look like in React: the menu of accounts, the symbol search, broker logos,
-dialogs, and `useStore`, the one small hook where React and the rest meet.
+pretend API of the demo and the tests. `@traderspost/react` has what they look like in React: the order form, the option chain, the tables, the dialogs,
+the menu of accounts, the symbol search, and `useStore`, the one small hook where React and the rest meet.
 
 | Folder                                 | What is in it                                                      |
 | -------------------------------------- | ------------------------------------------------------------------ |
 | [`src/traderspost/`](src/traderspost)  | The sign-in and the client of the API                              |
-| [`src/desk/`](src/desk)                | The lists, their details, the order form, the option chain         |
-| [`src/symbols/`](src/symbols)          | The details of a symbol                                            |
+| [`src/desk/`](src/desk)                | The table below the chart, and the order form beside it            |
 | [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart |
 | [`src/page/`](src/page)                | The page and its header                                            |
-| [`src/ui/`](src/ui)                    | What the components share: fields and small buttons                |
 | [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                           |
 | [`mock/`](mock)                        | Runs the app on invented accounts, with `@traderspost/mock`        |
 | [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                |
@@ -216,8 +214,8 @@ The app has the rest, which a real one needs:
 | Keep up after a lost connection         | `resync()`                                          | `@traderspost/accounts`                  |
 | History, a page at a time               | `bars.list`                                         | `@traderspost/accounts`                  |
 | What each broker takes                  | `brokers.getCapabilities`                           | `@traderspost/accounts`                  |
-| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | [`details.ts`](src/symbols/details.ts)   |
-| Option chains                           | `options.listExpirations`, `options.listStrikes`    | [`chain.ts`](src/desk/chain.ts)          |
+| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | `@traderspost/chart`                     |
+| Option chains                           | `options.listExpirations`, `options.listStrikes`    | `@traderspost/accounts`                  |
 | Errors a person can act on              | `ApiError`, `ValidationError`                       | `@traderspost/accounts`                  |
 
 ## How it works

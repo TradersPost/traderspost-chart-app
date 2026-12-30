@@ -9,15 +9,15 @@ TradersPost API with [`@traderspost/sdk`](https://www.npmjs.com/package/@traders
 
 It is made with the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), npm packages that other apps use too:
 
-| Package                 | What it does here                                                                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `@traderspost/accounts` | Accounts, live positions, orders, profit, balances, what a broker takes, errors                                                     |
-| `@traderspost/chart`    | The chart, where its bars come from, and the trades that are drawn on it                                                            |
-| `@traderspost/orders`   | What an order may be, its size by risk, the question before it and sending it                                                       |
-| `@traderspost/react`    | The place of the chart, the menu of accounts, the symbol search, dialogs, the question before an order, broker logos and `useStore` |
-| `@traderspost/sign-in`  | The sign-in to TradersPost, its tokens and their renewal                                                                            |
-| `@traderspost/mock`     | The pretend API of `npm run demo` and the tests                                                                                     |
-| `@traderspost/vite`     | The security policy, the license texts and the port of the build                                                                    |
+| Package                 | What it does here                                                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `@traderspost/accounts` | Accounts, live positions, orders, profit, balances, what a broker takes, errors                                            |
+| `@traderspost/chart`    | The chart, where its bars come from, and the trades that are drawn on it                                                   |
+| `@traderspost/orders`   | What an order may be, its size by risk, the question before it and sending it                                              |
+| `@traderspost/react`    | The components: chart, account menu, symbol search, order form, option chain, tables, dialogs, broker logos and `useStore` |
+| `@traderspost/sign-in`  | The sign-in to TradersPost, its tokens and their renewal                                                                   |
+| `@traderspost/mock`     | The pretend API of `npm run demo` and the tests                                                                            |
+| `@traderspost/vite`     | The security policy, the license texts and the port of the build                                                           |
 
 Until they are on npm, `package.json` links to the files of their GitHub release, which npm 12 only takes with the `.npmrc` here. A change of one of these is made in that repository, not in `node_modules`. How something looks is here.
 
@@ -54,10 +54,8 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 | ------------------ | ------------------------------------------------------------------ |
 | `src/page/`        | The page: its header, and what is where                            |
 | `src/traderspost/` | The sign-in and the client of the API                              |
-| `src/desk/`        | The table, the details, the order form, the option chain           |
-| `src/symbols/`     | The details of a symbol                                            |
+| `src/desk/`        | The table below the chart, and the order form beside it            |
 | `src/welcome/`     | The sign-in, the 3D scene behind it, and the flight into the chart |
-| `src/ui/`          | What the components share: fields and small buttons                |
 | `src/workspace.ts` | Everything behind the page, put together. No React in it           |
 | `src/main.tsx`     | Shows the sign-in or the page                                      |
 | `mock/`            | Runs the app on invented accounts. Not part of the build           |

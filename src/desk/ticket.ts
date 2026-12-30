@@ -6,12 +6,7 @@ import type {
 } from '@traderspost/accounts'
 import { isSameInstrument } from '@traderspost/accounts'
 import { type Market, pointValueOf, type Quote } from '@traderspost/chart'
-import {
-    type Draft,
-    type OrderFields,
-    Ticket,
-    type Trader,
-} from '@traderspost/orders'
+import { type Draft, Ticket, type Trader } from '@traderspost/orders'
 import type { OrderSide } from '@traderspost/sdk'
 import { kept } from './kept.ts'
 
@@ -28,8 +23,6 @@ export class ChartTicket extends Ticket {
     isOpen = false
     /** Whether the charted symbol has options to choose from. */
     hasOptions = false
-    /** The field the person is to type in next, until the form went there. */
-    focus: keyof OrderFields | null = null
     #market: Market
     #quote: Quote
     #capabilities: Capabilities
@@ -82,11 +75,6 @@ export class ChartTicket extends Ticket {
     /** The order for the chart to draw: null when there is none. */
     get drawn(): Draft | null {
         return this.isOpen && this.isCharted ? this.draft : null
-    }
-
-    ask(field: keyof OrderFields): void {
-        this.focus = field
-        this.changed()
     }
 
     /** Opens or closes the form because the person said so, which is kept for the next visit. */
