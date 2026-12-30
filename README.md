@@ -114,8 +114,8 @@ Give the most you want to risk and it works out the quantity. It shows what the 
 **The ⓘ beside a symbol** says what it is: its live bid and ask, where the price is in its day and its year, when a contract expires, what one step of
 its price is worth, and what you have in it.
 
-| A symbol | An order |
-| --- | --- |
+| A symbol                                                                                                                                             | An order                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | <img src="docs/symbol.png" width="400" alt="The details of a future: its price, its day and its year, what a move is worth, and the position in it"> | <img src="docs/order.png" width="400" alt="The details of a filled order: its fill, its history, and the take profit and stop loss with it"> |
 
 **It works on a phone** too:
