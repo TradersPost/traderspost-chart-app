@@ -7,15 +7,16 @@ For AI coding tools and for people. This app places real orders when its user al
 A trading chart in the browser, for every broker TradersPost supports: TypeScript, React and Vite, with no server of its own. It calls the
 TradersPost API with [`@traderspost/sdk`](https://www.npmjs.com/package/@traderspost/sdk) and draws with [Vela](https://velacharts.dev).
 
-It is made with the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), three npm packages that other apps use too:
+It is made with the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), four npm packages that other apps use too:
 
 | Package                 | What it does here                                                               |
 | ----------------------- | ------------------------------------------------------------------------------- |
 | `@traderspost/accounts` | Accounts, live positions, orders, profit, balances, what a broker takes, errors |
 | `@traderspost/chart`    | The chart, where its bars come from, and the trades that are drawn on it        |
+| `@traderspost/orders`   | What an order may be, its size by risk, the question before it and sending it   |
 | `@traderspost/mock`     | The pretend API of `npm run demo` and the tests                                 |
 
-Until they are on npm, `package.json` links to the files of their GitHub release, which npm 12 only takes with the `.npmrc` here. A change of one of these is made in that repository, not in `node_modules`. How something looks, and what is sent to a broker, is here.
+Until they are on npm, `package.json` links to the files of their GitHub release, which npm 12 only takes with the `.npmrc` here. A change of one of these is made in that repository, not in `node_modules`. How something looks is here.
 
 ## Commands
 
@@ -32,7 +33,7 @@ Port 8899 can only be used by one of them at a time.
 ## Never break these
 
 1. **Every order is previewed, confirmed by the person, then sent once.** Each call that changes something has a `preview…` one in the SDK.
-   `src/desk/confirmation.ts` is the only way to send, and `src/desk/trader.ts` the only file that calls the broker.
+   The `Trader` of `@traderspost/orders` does that, and is the only way to send. No file here calls a method of the client that changes something.
 2. **Never send an order again by yourself.** After a timeout it may have reached the broker. Say so, and let the person look first
    (`mayHaveBeenSent` of `@traderspost/accounts`).
 3. **Paper trading by default.** Live trading is asked for with its own checkbox at the sign-in, and a live account is always marked as one.
@@ -67,7 +68,7 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 - A `.tsx` file draws. It reads a store with `useStore(store)`, calls its methods, and keeps in `useState` only what nobody else needs, such as
   the open tab. Prices tick faster than anyone reads: `useStore(store, 50)` draws at most every 50 ms. Do not use that for a store that a field is
   bound to, as what is typed would come late.
-- A rule about orders is a pure function with a test (`src/desk/order-rules.ts`), not a line in a component.
+- A rule about orders is a function with a test in `@traderspost/orders`, not a line in a component. Its words are in `@traderspost/orders/text`.
 - Vela and the 3D scene draw in an element of their own, which React leaves alone (`src/chart/Stage.tsx`).
 - The styles of a component are in the `.module.css` beside it. `src/styles.css` has the colors and the plain elements.
 

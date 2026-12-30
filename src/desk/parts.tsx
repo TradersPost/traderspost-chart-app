@@ -1,10 +1,17 @@
 // The small pieces that say what an order or a position is, the same everywhere.
 
 import type { HeldPosition } from '@traderspost/accounts'
-import { amountText, capitalized } from '@traderspost/chart'
+import {
+    amountText,
+    capitalized,
+    profitText,
+    sizeOf,
+    statusOf,
+    wayOf,
+    wayOfSide,
+} from '@traderspost/accounts/text'
 import type { Order } from '@traderspost/sdk'
 import styles from './parts.module.css'
-import { profitText, sizeOf, statusOf, wayOf, wayOfSide } from './text.ts'
 
 export const Badge = ({ side }: { side: string }) => (
     <span className={styles.badge} data-side={wayOfSide(side)}>

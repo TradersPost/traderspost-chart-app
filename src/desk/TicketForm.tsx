@@ -1,21 +1,33 @@
 import type { AccountBook } from '@traderspost/accounts'
-import { priceText, type Quote } from '@traderspost/chart'
+import {
+    DURATION_NAMES,
+    positionText,
+    priceOrNone,
+    priceText,
+    TYPE_NAMES,
+    words,
+} from '@traderspost/accounts/text'
+import type { Quote } from '@traderspost/chart'
+import {
+    hasLimit,
+    hasStop,
+    hasTrail,
+    type OrderFields,
+} from '@traderspost/orders'
+import {
+    sizeText,
+    sumsOf,
+    warningText,
+    whyText,
+} from '@traderspost/orders/text'
 import { type SubmitEvent, useLayoutEffect, useRef } from 'react'
 import { AccountLine } from '../ui/AccountLine.tsx'
 import { CloseButton } from '../ui/CloseButton.tsx'
 import { Check, NumberField, SelectField } from '../ui/Field.tsx'
 import { useStore } from '../ui/use-store.ts'
-import { hasLimit, hasStop, hasTrail, type OrderFields } from './order-rules.ts'
 import { Profit } from './parts.tsx'
 import styles from './TicketForm.module.css'
-import {
-    DURATION_NAMES,
-    positionText,
-    priceOrNone,
-    TYPE_NAMES,
-    words,
-} from './text.ts'
-import type { Ticket } from './ticket.ts'
+import type { ChartTicket } from './ticket.ts'
 
 /** Ticks come faster than anyone reads. */
 const DRAW_MS = 50
@@ -33,7 +45,7 @@ export function TicketForm({
     onAllow,
     onHide,
 }: {
-    ticket: Ticket
+    ticket: ChartTicket
     book: AccountBook
     quote: Quote
     /** Asks to trade with real money too. */
@@ -44,8 +56,13 @@ export function TicketForm({
     useStore(book, DRAW_MS)
     useStore(quote, DRAW_MS)
     const form = useRef<HTMLFormElement>(null)
-    const { fields, instrument, can, why, isReady, isLoading, focus } = ticket
+    const { fields, instrument, can, isReady, focus } = ticket
     const { account } = book
+    const isLoading = ticket.why === 'loading'
+    const why =
+        ticket.why === 'index' && ticket.hasOptions
+            ? 'An index cannot be traded. Choose one of its options.'
+            : whyText(ticket, account)
     // After the fields can be typed in, and each time it is asked for, also twice for the same one.
     useLayoutEffect(() => {
         if (focus !== null) {
@@ -118,7 +135,7 @@ function Held({
     ticket: { held },
     book,
 }: {
-    ticket: Ticket
+    ticket: ChartTicket
     book: AccountBook
 }) {
     return (
@@ -136,10 +153,11 @@ function Held({
 
 type TextField = Exclude<keyof OrderFields, 'side' | 'trail' | 'isExtended'>
 
-function Fields({ ticket }: { ticket: Ticket }) {
+function Fields({ ticket }: { ticket: ChartTicket }) {
     const { fields, can, canRisk, summary } = ticket
     const { hasExits, hasExtended } = ticket.extras
     const { type } = fields
+    const sums = sumsOf(ticket)
     /** The name and the value of a field, and what typing in it does. */
     const bind = (name: TextField) => ({
         name,
@@ -231,7 +249,7 @@ function Fields({ ticket }: { ticket: Ticket }) {
                 )}
             </div>
             <p id="ticket-size" className={styles.size} role="status">
-                {summary.sizeNote}
+                {sizeText(ticket)}
             </p>
             {hasExits && (
                 <div className={styles.pair}>
@@ -272,9 +290,9 @@ function Fields({ ticket }: { ticket: Ticket }) {
                     }
                 />
             )}
-            {summary.sums.length > 0 && (
+            {sums.length > 0 && (
                 <dl className={styles.sums}>
-                    {summary.sums.map(([name, text]) => (
+                    {sums.map(([name, text]) => (
                         <div key={name}>
                             <dt>{name}</dt>
                             <dd>{text}</dd>
@@ -283,7 +301,7 @@ function Fields({ ticket }: { ticket: Ticket }) {
                 </dl>
             )}
             <p className={styles.warning} role="status">
-                {summary.warning}
+                {warningText(ticket)}
             </p>
         </>
     )

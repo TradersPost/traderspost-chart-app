@@ -1,5 +1,6 @@
 import type { Instrument } from '@traderspost/accounts'
-import { amountText, priceText, type Quote } from '@traderspost/chart'
+import { amountText, priceText } from '@traderspost/accounts/text'
+import type { Quote } from '@traderspost/chart'
 import type { OptionStrike, OptionType, OrderSide } from '@traderspost/sdk'
 import { Fragment, useEffect, useLayoutEffect, useRef } from 'react'
 import { AccountLine } from '../ui/AccountLine.tsx'

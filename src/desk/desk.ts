@@ -16,25 +16,23 @@ import {
     type Place,
     type Quote,
 } from '@traderspost/chart'
+import { type Confirmation, PositionActions, Trader } from '@traderspost/orders'
+import { nameOf, sentText } from '@traderspost/orders/text'
 import type { Order } from '@traderspost/sdk'
 import { SymbolDetails } from '../symbols/details.ts'
 import { traderspost } from '../traderspost/client.ts'
 import { OptionChain } from './chain.ts'
-import { Confirmation } from './confirmation.ts'
 import { type Menu, positionMenu, priceMenu } from './menus.ts'
 import { Notice } from './notice.ts'
-import { PositionActions } from './position-actions.ts'
-import { Ticket } from './ticket.ts'
-import { Trader } from './trader.ts'
+import { ChartTicket } from './ticket.ts'
 
 export class Desk extends Store {
     readonly book: AccountBook
     readonly capabilities: Capabilities
-    readonly confirmation: Confirmation
     readonly notice = new Notice()
     readonly trader: Trader
     readonly actions: PositionActions
-    readonly ticket: Ticket
+    readonly ticket: ChartTicket
     /** What is open over the page. */
     editing: Order | null = null
     chain: OptionChain | null = null
@@ -56,15 +54,16 @@ export class Desk extends Store {
         this.#market = market
         this.book = book
         this.capabilities = new Capabilities(traderspost, () => book.changed())
-        this.confirmation = new Confirmation(book, this.notice)
-        this.trader = new Trader(book, this.confirmation)
-        this.actions = new PositionActions(
+        this.trader = new Trader(traderspost, book, {
+            onSent: (what, sent) => this.notice.say(sentText(what, sent)),
+        })
+        this.actions = new PositionActions({
             book,
-            this.trader,
-            this.capabilities,
-            order => minMoveOf(market, quote, book, order),
-        )
-        this.ticket = new Ticket({
+            trader: this.trader,
+            capabilities: this.capabilities,
+            minMoveOf: order => minMoveOf(market, quote, book, order),
+        })
+        this.ticket = new ChartTicket({
             market,
             quote,
             book,
@@ -88,6 +87,16 @@ export class Desk extends Store {
                 this.capabilities.of(account, assetClass).catch(console.error)
             }
         }
+    }
+
+    /** The one way anything is sent. */
+    get confirmation(): Confirmation {
+        return this.trader.confirmation
+    }
+
+    /** What an order does, as the chart calls it too. */
+    nameOf(order: Order): string {
+        return nameOf({ order, exit: this.trader.exitOf(order) })
     }
 
     canEdit(order: Order, field: EditableField): boolean {

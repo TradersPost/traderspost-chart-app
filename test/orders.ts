@@ -51,6 +51,7 @@ export const ACCOUNT: Account = {
     enabled: true,
     isLocked: false,
     canTrade: true,
+    equityHasProfit: true,
     label: 'Paper',
     classes: ['us_equity'],
     feeds: [{ name: 'traderspost', label: 'TradersPost' }],

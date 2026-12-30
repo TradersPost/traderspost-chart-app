@@ -8,20 +8,8 @@ import {
     needsReconnect,
     orderTime,
 } from '@traderspost/accounts'
-import { amountText } from '@traderspost/chart'
-import type { Order } from '@traderspost/sdk'
-import { type ReactNode, useState } from 'react'
-import { InfoButton } from '../ui/InfoButton.tsx'
-import { Pending } from '../ui/Pending.tsx'
-import { useStore } from '../ui/use-store.ts'
-import { BalanceStrip } from './BalanceStrip.tsx'
-import styles from './BookPanel.module.css'
-import type { Desk } from './desk.ts'
-import { kept } from './kept.ts'
-import type { Notice } from './notice.ts'
-import { Side, Status } from './parts.tsx'
-import { type Column, Table } from './Table.tsx'
 import {
+    amountText,
     DURATION_NAMES,
     LINK_NOTES,
     orderText,
@@ -35,7 +23,19 @@ import {
     wayOf,
     when,
     words,
-} from './text.ts'
+} from '@traderspost/accounts/text'
+import type { Order } from '@traderspost/sdk'
+import { type ReactNode, useState } from 'react'
+import { InfoButton } from '../ui/InfoButton.tsx'
+import { Pending } from '../ui/Pending.tsx'
+import { useStore } from '../ui/use-store.ts'
+import { BalanceStrip } from './BalanceStrip.tsx'
+import styles from './BookPanel.module.css'
+import type { Desk } from './desk.ts'
+import { kept } from './kept.ts'
+import type { Notice } from './notice.ts'
+import { Side, Status } from './parts.tsx'
+import { type Column, Table } from './Table.tsx'
 
 /** Ticks come faster than anyone reads. */
 const DRAW_MS = 50
@@ -302,7 +302,7 @@ function OpenOrders({ desk, onChart }: ListProps) {
     const columns: Column<Order>[] = [
         symbolColumn(onChart),
         SIDE,
-        { name: 'Type', cell: order => trader.nameOf(order) },
+        { name: 'Type', cell: order => desk.nameOf(order) },
         {
             name: 'Quantity',
             isNumber: true,

@@ -7,7 +7,7 @@
 .confirm.confirm:is([data-tone="sell"], [data-tone="danger"]) {
     border-top-color: var(--down);
 }
-.confirm.confirm[data-tone="main"] {
+.confirm.confirm[data-tone="change"] {
     border-top-color: var(--accent);
 }
 .send[aria-busy="true"]::before {

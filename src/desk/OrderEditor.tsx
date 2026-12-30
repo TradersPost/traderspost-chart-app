@@ -1,4 +1,6 @@
 import type { OrderChange } from '@traderspost/accounts'
+import { FIELD_NAMES, fieldText, fieldValue } from '@traderspost/accounts/text'
+import { changeOf } from '@traderspost/orders'
 import type { Order } from '@traderspost/sdk'
 import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 import { AccountLine } from '../ui/AccountLine.tsx'
@@ -6,9 +8,7 @@ import { Dialog } from '../ui/Dialog.tsx'
 import { NumberField, SelectField } from '../ui/Field.tsx'
 import type { Desk } from './desk.ts'
 import styles from './OrderEditor.module.css'
-import { changeOf } from './order-change.ts'
 import { Head } from './parts.tsx'
-import { FIELD_NAMES, fieldText, fieldValue } from './text.ts'
 
 /** The form to change an open order with. It offers what the broker lets change. */
 export function OrderEditor({

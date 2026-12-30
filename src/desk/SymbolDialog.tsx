@@ -3,7 +3,13 @@ import {
     keyOfPosition,
     OWN_CLASSES,
 } from '@traderspost/accounts'
-import { amountText, changeText, priceText } from '@traderspost/chart'
+import {
+    aboutText,
+    amountText,
+    priceText,
+    sizeOf,
+} from '@traderspost/accounts/text'
+import { changeText } from '@traderspost/chart'
 import { useEffect } from 'react'
 import { rangeOf, type SymbolDetails } from '../symbols/details.ts'
 import { CLASS_NAMES, optionOf } from '../symbols/search.ts'
@@ -11,12 +17,11 @@ import { CloseButton } from '../ui/CloseButton.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
 import { Pending } from '../ui/Pending.tsx'
 import { useStore } from '../ui/use-store.ts'
-import type { Detail } from './confirmation.ts'
 import type { Desk } from './desk.ts'
-import { Details, Figures } from './Facts.tsx'
+import { type Detail, Details, Figures } from './Facts.tsx'
 import { Badge, Profit, Status } from './parts.tsx'
 import styles from './SymbolDialog.module.css'
-import { aboutText, dayText, sizeOf } from './text.ts'
+import { dayText } from './text.ts'
 
 /** Ticks come faster than anyone reads. */
 const DRAW_MS = 50
@@ -257,7 +262,7 @@ const volumeText = (volume: number): string =>
 
 /** The position and the open orders in it. */
 function Held({ details, desk }: { details: SymbolDetails; desk: Desk }) {
-    const { book, trader } = desk
+    const { book } = desk
     useStore(book, DRAW_MS)
     const key = keyOfPosition(details)
     const position = book.positions.get(key)
@@ -295,7 +300,7 @@ function Held({ details, desk }: { details: SymbolDetails; desk: Desk }) {
                                 {' '}
                                 {aboutText(
                                     order,
-                                    trader.nameOf(order),
+                                    desk.nameOf(order),
                                 ).toLowerCase()}
                             </span>
                         </span>
