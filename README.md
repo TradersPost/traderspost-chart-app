@@ -74,7 +74,7 @@ npm run dev
 Open http://127.0.0.1:8899 and sign in on TradersPost. There is no key to create and nothing to configure: the app registers itself and never
 sees your password.
 
-![The sign-in screen: a market of candles in 3D, with a trade, its take profit and its stop loss](docs/sign-in.png)
+![The sign-in screen: a market of candles in 3D, with the logos of well-known brokers in a curve above it](docs/sign-in.png)
 
 It asks for as little as it needs, and TradersPost shows you the list before you allow it:
 

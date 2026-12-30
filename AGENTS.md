@@ -69,7 +69,8 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 - What a broker takes comes from its capabilities (`src/traderspost/capabilities.ts`). Do not write rules for one broker: the app has to work with
   each one TradersPost supports, and with the next.
 - An account is shown with `BrokerLogo` and its name beside it. A logo is a file in `src/assets/brokers/`, named by the slug of its broker, and is a
-  trademark of its owner: do not change its colors or shape, and never say that a broker is a partner.
+  trademark of its owner: do not change its colors or shape, and never say that a broker is a partner. Its `viewBox` is a square with the
+  logo in the middle and at least 12% free on each side, or more when it reaches into the corners, so that all look equally large.
 - What comes from the API or the person is drawn as text by React, never with `dangerouslySetInnerHTML`.
 - Words on the screen are those of a trader, not of the API.
 - A change of behavior comes with a test. When the app starts to use another endpoint, add it to `mock/server.ts` too.

@@ -41,10 +41,10 @@
     color: var(--accent);
 }
 .trade[aria-expanded="false"] {
-    color: #06121b;
+    color: #fff;
     font-weight: 700;
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--button);
+    border-color: var(--button);
 }
 .timeframes {
     display: flex;

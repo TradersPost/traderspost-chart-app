@@ -152,10 +152,10 @@
     gap: 8px;
     align-items: center;
     justify-content: center;
-    color: #06121b;
+    color: #fff;
     font-weight: 700;
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--button);
+    border-color: var(--button);
 }
 .confirm .send:hover:enabled {
     filter: brightness(1.12);

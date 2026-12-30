@@ -12,7 +12,8 @@
     --up: #089981;
     --down: #f23645;
     --wait: #f0b429;
-    /* Behind white words, where the two above are too light. */
+    /* Behind white words, where the colors above are too light. */
+    --button: #0a74ca;
     --buy: #067a67;
     --sell: #c9283a;
     font:
@@ -122,10 +123,10 @@ button.link:hover {
 }
 .actions button.main {
     flex: 2;
-    color: #06121b;
+    color: #fff;
     font-weight: 700;
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--button);
+    border-color: var(--button);
 }
 .actions button.main:hover {
     filter: brightness(1.12);

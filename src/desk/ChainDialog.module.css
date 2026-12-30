@@ -159,8 +159,8 @@
 .now span {
     padding: 2px 10px;
     border-radius: 99px;
-    background: var(--accent);
-    color: #06131d;
+    background: var(--button);
+    color: #fff;
     font-size: 12px;
     font-weight: 700;
 }
