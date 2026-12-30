@@ -145,7 +145,7 @@
     text-wrap: pretty;
 }
 .why {
-    color: var(--tp-wait);
+    color: var(--tp-wait-text, var(--tp-wait));
 }
 .why:empty {
     display: none;

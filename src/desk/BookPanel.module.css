@@ -46,7 +46,7 @@
     background: var(--tp-line);
 }
 [aria-selected="true"] .count {
-    background: #35505f;
+    background: var(--tp-edge);
 }
 .notice {
     flex: 1;

@@ -5,14 +5,14 @@ import type {
     Instrument,
 } from '@traderspost/accounts'
 import { isSameInstrument } from '@traderspost/accounts'
-import { type Market, pointValueOf, type Quote } from '@traderspost/chart'
+import { pointValueOf, type TradingChart } from '@traderspost/chart'
 import { type Draft, Ticket, type Trader } from '@traderspost/orders'
 import type { OrderSide } from '@traderspost/sdk'
 import { kept } from './kept.ts'
 
 interface ChartTicketOptions {
-    market: Market
-    quote: Quote
+    /** The chart that is worked with. */
+    charted: () => TradingChart
     book: AccountBook
     trader: Trader
     capabilities: Capabilities
@@ -23,35 +23,31 @@ export class ChartTicket extends Ticket {
     isOpen = false
     /** Whether the charted symbol has options to choose from. */
     hasOptions = false
-    #market: Market
-    #quote: Quote
+    #chart: () => TradingChart
     #capabilities: Capabilities
     #followed: { account: Account; ticker: Instrument } | null = null
     #wasOpen: boolean
 
-    constructor({
-        market,
-        quote,
-        book,
-        trader,
-        capabilities,
-    }: ChartTicketOptions) {
+    constructor({ charted, book, trader, capabilities }: ChartTicketOptions) {
         // The price of an option is only in its chain.
         const ofCharted =
             (value: () => number | null) => (instrument: Instrument) =>
-                isSameInstrument(instrument, market.ticker) ? value() : null
+                isSameInstrument(instrument, charted().market.ticker)
+                    ? value()
+                    : null
         super(
             {
                 book,
                 trader,
                 capabilities,
-                priceOf: ofCharted(() => quote.price),
-                pointValueOf: ofCharted(() => pointValueOf(market, quote)),
+                priceOf: ofCharted(() => charted().quote.price),
+                pointValueOf: ofCharted(() =>
+                    pointValueOf(charted().market, charted().quote),
+                ),
             },
-            market.ticker,
+            charted().market.ticker,
         )
-        this.#market = market
-        this.#quote = quote
+        this.#chart = charted
         this.#capabilities = capabilities
         // On a phone the form covers the chart, which is what the page is opened for.
         this.#wasOpen =
@@ -59,7 +55,7 @@ export class ChartTicket extends Ticket {
     }
 
     get charted(): Instrument {
-        return this.#market.ticker
+        return this.#chart().market.ticker
     }
 
     /** Whether the order is for the charted symbol, and not for one of its options. */
@@ -69,7 +65,7 @@ export class ChartTicket extends Ticket {
 
     /** The price on the chart, whatever is ordered. */
     get chartedPrice(): number | null {
-        return this.#quote.price
+        return this.#chart().quote.price
     }
 
     /** The order for the chart to draw: null when there is none. */
@@ -91,7 +87,7 @@ export class ChartTicket extends Ticket {
 
     /** Goes along with what is charted. */
     follow(): void {
-        const { account, ticker } = this.#market
+        const { account, ticker } = this.#chart().market
         if (account.id === undefined) {
             this.isOpen = false
         } else if (this.#wasOpen) {
@@ -117,7 +113,7 @@ export class ChartTicket extends Ticket {
 
     /** The chain of a stock or an index, when the broker trades its options. */
     async #findOptions(): Promise<void> {
-        const { account, ticker } = this.#market
+        const { account, ticker } = this.#chart().market
         this.hasOptions = false
         const isIndex = ticker.assetClass === 'index'
         if (
@@ -162,7 +158,7 @@ export class ChartTicket extends Ticket {
 
     /** The types of order that can be started at a price of the chart. */
     startable(): ('limit' | 'stop')[] {
-        const { account } = this.#market
+        const { account } = this.#chart().market
         const { assetClass } = this.charted
         if (
             account.id === undefined ||

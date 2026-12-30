@@ -9,6 +9,7 @@ export function priceMenu(
     ticket: ChartTicket,
     price: number,
     { x, y }: Place,
+    onAlert: () => void,
 ): Menu {
     const types = ticket.startable()
     const { chartedPrice: priceNow } = ticket
@@ -21,17 +22,23 @@ export function priceMenu(
 
     return {
         title: `${ticket.charted.symbol} at ${priceText(price)}`,
-        actions: orders
-            .filter(
-                ([, type, isAbove]) =>
-                    types.includes(type) &&
-                    (priceNow === null || price > priceNow === isAbove),
-            )
-            .map(([side, type]) => ({
-                label: `${TYPE_NAMES[type]} order`,
-                side,
-                run: () => ticket.start(side, type, price),
-            })),
+        actions: [
+            ...orders
+                .filter(
+                    ([, type, isAbove]) =>
+                        types.includes(type) &&
+                        (priceNow === null || price > priceNow === isAbove),
+                )
+                .map(([side, type]) => ({
+                    label: `${TYPE_NAMES[type]} order`,
+                    side,
+                    run: () => ticket.start(side, type, price),
+                })),
+            // It waits for a rise or a fall from the price of now.
+            ...(priceNow === null || priceNow === price
+                ? []
+                : [{ label: 'Price alert', run: onAlert }]),
+        ],
         placed: (width, height) => [x - width - 16, y - height / 2],
     }
 }

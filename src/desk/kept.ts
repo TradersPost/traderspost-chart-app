@@ -1,7 +1,13 @@
-/** What the user last chose to see, kept in this browser. */
+import { readStored, writeStored } from '@traderspost/accounts'
+
+/** What the user last chose to see. It is kept in this browser, or where `setStorage` of `@traderspost/accounts` says. */
 export const kept = {
-    is: (name: string): boolean =>
-        localStorage.getItem(`chart-${name}`) === 'yes',
+    /** `start` is for somebody who never chose. */
+    is: (name: string, start = false): boolean => {
+        const said = readStored(`chart-${name}`)
+
+        return typeof said === 'boolean' ? said : start
+    },
     keep: (name: string, isOn: boolean): void =>
-        localStorage.setItem(`chart-${name}`, isOn ? 'yes' : 'no'),
+        writeStored(`chart-${name}`, isOn),
 }

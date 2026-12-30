@@ -23,7 +23,7 @@ Until they are on npm, `package.json` links to the files of their GitHub release
 
 ## Commands
 
-|                    |                                                                                       |
+| Command            | What it does                                                                          |
 | ------------------ | ------------------------------------------------------------------------------------- |
 | `npm run demo`     | Runs it with invented accounts, at http://127.0.0.1:8899. **Use this while you work** |
 | `npm run dev`      | Runs it against TradersPost, with the accounts of whoever signs in                    |
@@ -50,13 +50,14 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 
 ## Where things are
 
-|                    |                                                                    |
+| Where              | What is in it                                                      |
 | ------------------ | ------------------------------------------------------------------ |
 | `src/page/`        | The page: its header, and what is where                            |
 | `src/traderspost/` | The sign-in and the client of the API                              |
 | `src/desk/`        | The table below the chart, and the order form beside it            |
 | `src/welcome/`     | The sign-in, the 3D scene behind it, and the flight into the chart |
 | `src/workspace.ts` | Everything behind the page, put together. No React in it           |
+| `src/theme.ts`     | Dark or light, made before anything is drawn                       |
 | `src/main.tsx`     | Shows the sign-in or the page                                      |
 | `mock/`            | Runs the app on invented accounts. Not part of the build           |
 | `test/`, `e2e/`    | Unit tests (Vitest) and browser tests (Playwright)                 |
@@ -85,6 +86,9 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 - Words on the screen are those of a trader, not of the API.
 - What waits for the API is as large before the answer as after it, with `Pending` where a value will be. A value that turns
   out not to be known is a dash, so that nothing on the screen moves.
+- What the app remembers goes through `readStored`, `writeStored` and `onStored` of `@traderspost/accounts`, never straight to `localStorage`: then one
+  `setStorage` keeps all of it on a server. Look at what comes back before you use it, as it can be of an older version.
+- Colors are the variables of the App Kit (`--tp-text`, `--tp-raised`, `--tp-line` and so on), so that the light theme works too.
 - A change of behavior comes with a test. When the app starts to use another endpoint, `@traderspost/mock` has to
   have it too: add it there.
 

@@ -8,12 +8,14 @@ import {
     InfoButton,
     Pending,
     Segments,
+    SettingsButton,
     StatusLight,
     SymbolPicker,
     useStore,
 } from '@traderspost/react'
-import { useChartStatus } from '@traderspost/react/chart'
+import { GridSwitch, useChartStatus } from '@traderspost/react/chart'
 import { type Ref, useState } from 'react'
+import { theme } from '../theme.ts'
 import { symbols } from '../traderspost/client.ts'
 import { signIn } from '../traderspost/sign-in.ts'
 import type { Workspace } from '../workspace.ts'
@@ -28,7 +30,10 @@ export function Header({
     workspace: Workspace
     tradeButton: Ref<HTMLButtonElement>
 }) {
-    const { accounts, chart, desk } = workspace
+    const { accounts, grid, desk, signals } = workspace
+    useStore(grid)
+    useStore(desk)
+    const { chart } = workspace
     const { market } = chart
     const { ticket } = desk
     useStore(market)
@@ -106,6 +111,7 @@ export function Header({
                             Trade
                         </Button>
                     )}
+                    <SettingsButton theme={theme} signals={signals} />
                     <Button look="link" onClick={() => signIn.end()}>
                         Sign out
                     </Button>
@@ -139,6 +145,26 @@ export function Header({
                         }}
                     />
                 )}
+                <div className={styles.tools}>
+                    <Button
+                        size="small"
+                        aria-haspopup="dialog"
+                        onClick={() => desk.openAlerts()}
+                    >
+                        Alerts
+                    </Button>
+                    <Button
+                        size="small"
+                        aria-controls="watchlist"
+                        aria-expanded={workspace.isWatching}
+                        onClick={() => workspace.showWatchlist()}
+                    >
+                        Watchlist
+                    </Button>
+                </div>
+                <div className={styles.charts}>
+                    <GridSwitch grid={grid} />
+                </div>
                 <div className={styles.data}>
                     <span className="wide">Market data from </span>
                     {market.feed.label}{' '}

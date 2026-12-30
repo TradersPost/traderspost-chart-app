@@ -1,5 +1,15 @@
-import { Button, ChainDialog, useStore } from '@traderspost/react'
-import { ChartStage, SymbolDialog } from '@traderspost/react/chart'
+import {
+    AlertDialog,
+    Button,
+    ChainDialog,
+    SignalToasts,
+    useStore,
+} from '@traderspost/react'
+import {
+    ChartGridView,
+    ChartToolbar,
+    SymbolDialog,
+} from '@traderspost/react/chart'
 import {
     ActionMenu,
     OrderDialog,
@@ -10,11 +20,13 @@ import { useEffect, useRef } from 'react'
 import { BookPanel } from '../desk/BookPanel.tsx'
 import type { Desk } from '../desk/desk.ts'
 import { TicketForm } from '../desk/TicketForm.tsx'
+import { symbols } from '../traderspost/client.ts'
 import { goToSignIn } from '../traderspost/sign-in.ts'
 import type { Arrival } from '../welcome/arrival.ts'
 import type { Workspace } from '../workspace.ts'
 import { Header } from './Header.tsx'
 import styles from './TradingPage.module.css'
+import { WatchlistColumn } from './WatchlistColumn.tsx'
 
 /** The page of a customer who is signed in: the chart, the account under it and the order form beside it. */
 export function TradingPage({
@@ -24,10 +36,13 @@ export function TradingPage({
     workspace: Workspace
     arrival: Arrival
 }) {
-    const { chart, book, desk } = workspace
+    const { grid, book, desk } = workspace
+    useStore(grid)
+    const { chart } = workspace
     const { market, quote } = chart
     const { ticket } = desk
     useStore(market)
+    useStore(desk)
     useStore(ticket)
     useStore(arrival)
     const tradeButton = useRef<HTMLButtonElement>(null)
@@ -40,12 +55,23 @@ export function TradingPage({
         <div className={styles.page} data-arrival={arrival.phase}>
             <Header workspace={workspace} tradeButton={tradeButton} />
             <main>
-                <ChartStage chart={chart} />
+                <ChartGridView
+                    grid={grid}
+                    toolbar={active => (
+                        <ChartToolbar
+                            chart={active}
+                            find={(typed, one) => symbols.find(typed, one)}
+                        />
+                    )}
+                />
                 {market.account.id !== undefined && (
                     <BookPanel
                         desk={desk}
                         onChart={ticker => workspace.choose({ ticker })}
                     />
+                )}
+                {workspace.isWatching && (
+                    <WatchlistColumn workspace={workspace} />
                 )}
                 {ticket.isOpen && (
                     <TicketForm
@@ -75,6 +101,7 @@ export function TradingPage({
 /** What is open over the page. */
 function Dialogs({ desk, workspace }: { desk: Desk; workspace: Workspace }) {
     const { ticket, book, trader, capabilities } = desk
+    useStore(workspace.grid)
     const { market, quote } = workspace.chart
     useStore(desk)
     // The option chain shows the price of what is charted.
@@ -164,7 +191,21 @@ function Dialogs({ desk, workspace }: { desk: Desk; workspace: Workspace }) {
                     onClose={() => desk.closeChain()}
                 />
             )}
+            {desk.isAlerting && (
+                <AlertDialog
+                    alerts={workspace.alerts}
+                    instrument={market.ticker}
+                    price={quote.price}
+                    onClose={() => desk.closeAlerts()}
+                />
+            )}
             <ReviewDialog confirmation={desk.confirmation} />
+            <SignalToasts
+                signals={workspace.signals}
+                onSymbol={one =>
+                    workspace.choose({ ticker: { ...one, about: '' } })
+                }
+            />
         </>
     )
 }

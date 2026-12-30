@@ -13,11 +13,10 @@ import {
     Store,
 } from '@traderspost/accounts'
 import {
-    type Market,
     minMoveOf,
     type Place,
-    type Quote,
     SymbolDetails,
+    type TradingChart,
 } from '@traderspost/chart'
 import { type Confirmation, PositionActions, Trader } from '@traderspost/orders'
 import {
@@ -42,21 +41,27 @@ export class Desk extends Store {
     editing: Order | null = null
     chain: OptionChain | null = null
     menu: Menu | null = null
+    /** Whether the price alerts are open. */
+    isAlerting = false
     /** Whose details are shown: an order or a symbol. */
     order: Order | null = null
     symbol: SymbolDetails | null = null
     #stream: LiveStream
-    #market: Market
+    #charted: () => TradingChart
+    #onAlert: (price: number) => void
 
     constructor(
         stream: LiveStream,
-        market: Market,
-        quote: Quote,
+        /** The chart that is worked with: with several, the one that was clicked last. */
+        charted: () => TradingChart,
         book: AccountBook,
+        /** Sets an alert at a price of that chart. */
+        onAlert: (price: number) => void,
     ) {
         super()
         this.#stream = stream
-        this.#market = market
+        this.#charted = charted
+        this.#onAlert = onAlert
         this.book = book
         this.capabilities = new Capabilities(traderspost, () => book.changed())
         this.trader = new Trader(traderspost, book, {
@@ -66,11 +71,11 @@ export class Desk extends Store {
             book,
             trader: this.trader,
             capabilities: this.capabilities,
-            minMoveOf: order => minMoveOf(market, quote, book, order),
+            minMoveOf: order =>
+                minMoveOf(charted().market, charted().quote, book, order),
         })
         this.ticket = new ChartTicket({
-            market,
-            quote,
+            charted,
             book,
             trader: this.trader,
             capabilities: this.capabilities,
@@ -124,14 +129,17 @@ export class Desk extends Store {
 
     /** Of the charted symbol, or of another one. */
     showSymbol(
-        { symbol, assetClass }: Pick<Instrument, 'symbol' | 'assetClass'> = this
-            .#market.ticker,
+        {
+            symbol,
+            assetClass,
+        }: Pick<Instrument, 'symbol' | 'assetClass'> = this.#charted().market
+            .ticker,
     ): void {
         this.closeDetails()
         this.symbol = new SymbolDetails(
             traderspost,
             this.#stream,
-            this.#market,
+            this.#charted().market,
             {
                 symbol,
                 assetClass,
@@ -147,8 +155,18 @@ export class Desk extends Store {
     }
 
     openChain(): void {
-        const { account, ticker } = this.#market
+        const { account, ticker } = this.#charted().market
         this.chain = new OptionChain(traderspost, this.#stream, account, ticker)
+        this.changed()
+    }
+
+    openAlerts(): void {
+        this.isAlerting = true
+        this.changed()
+    }
+
+    closeAlerts(): void {
+        this.isAlerting = false
         this.changed()
     }
 
@@ -158,7 +176,9 @@ export class Desk extends Store {
     }
 
     offerOrders(price: number, at: Place): void {
-        this.#show(priceMenu(this.ticket, price, at))
+        this.#show(
+            priceMenu(this.ticket, price, at, () => this.#onAlert(price)),
+        )
     }
 
     offerActions(position: HeldPosition, at: Place): void {
