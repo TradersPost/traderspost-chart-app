@@ -10,13 +10,13 @@ import {
     type LiveStream,
     listedAs,
     OWN_CLASSES,
+    optionOf,
     priceIn,
     Store,
 } from '@traderspost/accounts'
 import { changeOf, marketNow } from '@traderspost/chart'
 import type { Quote, Ticker } from '@traderspost/sdk'
 import { traderspost } from '../traderspost/client.ts'
-import { optionOf } from './search.ts'
 
 const YEAR_MS = 365 * 86_400_000
 /** One for each day of a year and the day before it, for a market that never closes. */

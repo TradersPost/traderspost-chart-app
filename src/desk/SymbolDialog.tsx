@@ -2,24 +2,30 @@ import {
     type Instrument,
     keyOfPosition,
     OWN_CLASSES,
+    optionOf,
 } from '@traderspost/accounts'
 import {
     aboutText,
     amountText,
+    CLASS_NAMES,
     priceText,
     sizeOf,
 } from '@traderspost/accounts/text'
 import { changeText } from '@traderspost/chart'
+import {
+    type Detail,
+    Details,
+    Dialog,
+    Figures,
+    Pending,
+    SideBadge,
+    useStore,
+} from '@traderspost/react'
 import { useEffect } from 'react'
 import { rangeOf, type SymbolDetails } from '../symbols/details.ts'
-import { CLASS_NAMES, optionOf } from '../symbols/search.ts'
 import { CloseButton } from '../ui/CloseButton.tsx'
-import { Dialog } from '../ui/Dialog.tsx'
-import { Pending } from '../ui/Pending.tsx'
-import { useStore } from '../ui/use-store.ts'
 import type { Desk } from './desk.ts'
-import { type Detail, Details, Figures } from './Facts.tsx'
-import { Badge, Profit, Status } from './parts.tsx'
+import { Profit, Status } from './parts.tsx'
 import styles from './SymbolDialog.module.css'
 import { dayText } from './text.ts'
 
@@ -130,10 +136,10 @@ export function SymbolDialog({
             />
             <Held details={details} desk={desk} />
             {(!isCharted || canOpenForm) && (
-                <div className="actions">
+                <div className="tp-actions">
                     <button
                         type="button"
-                        className="main"
+                        className="tp-main"
                         onClick={() => {
                             if (isCharted) {
                                 close()
@@ -187,7 +193,7 @@ function Range({
             : (price - low) / (high - low)
     const end = (label: string, amount: number | null) => (
         <span>
-            <span className="hint">{label} </span>
+            <span className="tp-hint">{label} </span>
             {orNone(amount === null ? null : priceText(amount)) ?? (
                 <Pending width="7ch" />
             )}
@@ -275,7 +281,7 @@ function Held({ details, desk }: { details: SymbolDetails; desk: Desk }) {
                 {position !== undefined && (
                     <p className={styles.row}>
                         <span>
-                            <Badge side={position.side} />{' '}
+                            <SideBadge side={position.side} />{' '}
                             {amountText(position.quantity)}
                             {position.averageEntryPrice !== null && (
                                 <span className={styles.about}>
@@ -295,7 +301,7 @@ function Held({ details, desk }: { details: SymbolDetails; desk: Desk }) {
                         onClick={() => desk.showOrder(order)}
                     >
                         <span>
-                            <Badge side={order.side} /> {sizeOf(order)}
+                            <SideBadge side={order.side} /> {sizeOf(order)}
                             <span className={styles.about}>
                                 {' '}
                                 {aboutText(

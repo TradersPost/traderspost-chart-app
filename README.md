@@ -61,7 +61,7 @@ can.bracketOrdersEnabled // Whether an order can have a take profit and a stop l
 
 So the order form differs by broker: one has trailing stops, another has options, a third has neither. When a broker shares no market data, the
 chart has that of TradersPost for stocks, crypto and forex. A broker that TradersPost adds later works without a change here:
-its logo comes from TradersPost by the name the API gives it, or is its first letter when there is none ([`brokers.ts`](src/ui/brokers.ts)).
+its logo comes from TradersPost by the name the API gives it, or is its first letter when there is none (`BrokerLogo` of `@traderspost/react`).
 
 The names and logos of brokers belong to their owners. They only show what TradersPost connects to, and mean no partnership or endorsement. The
 license of this code does not cover them, so check what each owner allows before you use them in an app of your own.
@@ -110,7 +110,7 @@ Give the most you want to risk and it works out the quantity. It shows what the 
 ![The option chain of a stock, with bids and asks of calls and puts beside each strike](docs/options.png)
 
 **The account** is below the chart: its value, open profit and buying power, live, and lists of positions, open orders and closed orders, with
-"Close all" and "Cancel all". Click an order to see all of it: its fills, fees, history and the exits that belong to it.
+"Close all" and "Cancel all". Closing asks whether to cancel the open orders of the position first. Click an order to see all of it: its fills, fees, history and the exits that belong to it.
 
 **The ⓘ beside a symbol** says what it is: its live bid and ask, where the price is in its day and its year, when a contract expires, what one step of
 its price is worth, and what you have in it.
@@ -147,21 +147,21 @@ It is TypeScript with [React](https://react.dev) and [Vite](https://vite.dev). R
 TypeScript (`.ts`) that knows nothing of it. The parts
 that every trading app needs are not here but in the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), which works with Vue,
 Svelte or no framework too: `@traderspost/accounts` keeps the positions, orders and balances, `@traderspost/chart` draws the chart with them,
-`@traderspost/orders` has the rules of the order form and sends an order once, `@traderspost/sign-in` signs people in, and `@traderspost/mock` is the pretend API of the demo and the tests. The two
-meet in one small hook, [`useStore`](src/ui/use-store.ts).
+`@traderspost/orders` has the rules of the order form and sends an order once, `@traderspost/sign-in` signs people in, and `@traderspost/mock` is the
+pretend API of the demo and the tests. `@traderspost/react` has what they look like in React: the menu of accounts, the symbol search, broker logos,
+dialogs, and `useStore`, the one small hook where React and the rest meet.
 
-| Folder                                 | What is in it                                                           |
-| -------------------------------------- | ----------------------------------------------------------------------- |
-| [`src/traderspost/`](src/traderspost)  | The sign-in and the client of the API                                   |
-| [`src/chart/`](src/chart)              | The place of the chart, and the link to what is charted                 |
-| [`src/desk/`](src/desk)                | The lists, their details, the order form, the option chain, the reviews |
-| [`src/symbols/`](src/symbols)          | The symbol search and the details of a symbol                           |
-| [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart      |
-| [`src/page/`](src/page)                | The page and its header                                                 |
-| [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, broker logos, `useStore`    |
-| [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                                |
-| [`mock/`](mock)                        | Runs the app on invented accounts, with `@traderspost/mock`             |
-| [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                     |
+| Folder                                 | What is in it                                                      |
+| -------------------------------------- | ------------------------------------------------------------------ |
+| [`src/traderspost/`](src/traderspost)  | The sign-in and the client of the API                              |
+| [`src/desk/`](src/desk)                | The lists, their details, the order form, the option chain         |
+| [`src/symbols/`](src/symbols)          | The details of a symbol                                            |
+| [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart |
+| [`src/page/`](src/page)                | The page and its header                                            |
+| [`src/ui/`](src/ui)                    | What the components share: fields and small buttons                |
+| [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                           |
+| [`mock/`](mock)                        | Runs the app on invented accounts, with `@traderspost/mock`        |
+| [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                |
 
 | Command            | What it does                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------- |

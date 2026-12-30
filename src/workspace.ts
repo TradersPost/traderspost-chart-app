@@ -8,12 +8,16 @@ import {
     openAccounts,
     type ReadingBrokers,
 } from '@traderspost/accounts'
-import { type Chosen, TradingChart } from '@traderspost/chart'
+import {
+    type Chosen,
+    readLink,
+    TradingChart,
+    writeLink,
+} from '@traderspost/chart'
 import type { Scope } from '@traderspost/sdk'
-import { readLink, writeLink } from './chart/link.ts'
 import { Desk } from './desk/desk.ts'
 import { kept } from './desk/kept.ts'
-import { traderspost } from './traderspost/client.ts'
+import { symbols, traderspost } from './traderspost/client.ts'
 
 /** Whether the person hid the trades on the chart. */
 const TRADES_HIDDEN = 'trades-hidden'
@@ -29,7 +33,11 @@ export async function openWorkspace(
         reading,
     )
 
-    return new Workspace(stream, accounts, await readLink(accounts))
+    return new Workspace(
+        stream,
+        accounts,
+        await readLink({ accounts, symbols }),
+    )
 }
 
 export class Workspace {

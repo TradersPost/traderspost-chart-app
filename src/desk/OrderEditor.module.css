@@ -7,7 +7,7 @@
 }
 .why {
     margin: 12px 0 0;
-    color: var(--wait);
+    color: var(--tp-wait);
 }
 .why:empty {
     margin: 0;

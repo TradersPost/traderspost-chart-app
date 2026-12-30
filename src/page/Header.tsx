@@ -1,40 +1,29 @@
-import { statusText, TIMEFRAMES } from '@traderspost/chart'
+import { CLASS_NAMES } from '@traderspost/accounts/text'
+import { TIMEFRAMES } from '@traderspost/chart'
 import {
-    type ReactNode,
-    type Ref,
-    useEffect,
-    useReducer,
-    useState,
-} from 'react'
-import icon from '../assets/traderspost-icon.svg'
-import logo from '../assets/traderspost-logo.svg'
-import { SymbolPicker } from '../symbols/SymbolPicker.tsx'
-import { CLASS_NAMES } from '../symbols/search.ts'
+    AccountMenu,
+    CONNECT_PAGE,
+    Logo,
+    Pending,
+    StatusLight,
+    SymbolPicker,
+    useStore,
+} from '@traderspost/react'
+import { useChartStatus } from '@traderspost/react/chart'
+import { type Ref, useState } from 'react'
+import { symbols } from '../traderspost/client.ts'
 import { signIn } from '../traderspost/sign-in.ts'
-import { CONNECT_PAGE } from '../ui/brokers.ts'
 import { Check } from '../ui/Field.tsx'
 import { InfoButton } from '../ui/InfoButton.tsx'
-import { Pending } from '../ui/Pending.tsx'
-import { useStore } from '../ui/use-store.ts'
 import type { Workspace } from '../workspace.ts'
-import { AccountMenu } from './AccountMenu.tsx'
 import styles from './Header.module.css'
 
+/** The logo, or only its sign where the header is full. */
 export const Brand = () => (
-    <picture className={styles.brand}>
-        <source media="(max-width: 1100px)" srcSet={icon} />
-        <img src={logo} alt="TradersPost" />
-    </picture>
-)
-
-export const SignOutButton = () => (
-    <button type="button" className="link" onClick={() => signIn.end()}>
-        Sign out
-    </button>
-)
-
-export const HeaderRow = ({ children }: { children: ReactNode }) => (
-    <div className={styles.row}>{children}</div>
+    <>
+        <Logo className={styles.words ?? ''} />
+        <Logo className={styles.sign ?? ''} isIcon />
+    </>
 )
 
 /** Whose chart it is, of what, and how: each choice is there at once. */
@@ -56,11 +45,12 @@ export function Header({
 
     return (
         <header>
-            <HeaderRow>
+            <div className={styles.row}>
                 <Brand />
                 <SymbolPicker
                     account={account}
                     symbol={ticker.symbol}
+                    find={(typed, one) => symbols.find(typed, one)}
                     onPick={picked => workspace.choose({ ticker: picked })}
                 />
                 <InfoButton
@@ -78,7 +68,7 @@ export function Header({
                     // The chart is that of the stock: only the hidden form says what would be traded.
                     <button
                         type="button"
-                        className={`link ${styles.picked}`}
+                        className={`tp-link ${styles.picked}`}
                         onClick={() => ticket.toggle(true)}
                     >
                         Option: {ticket.instrument.about}
@@ -124,12 +114,18 @@ export function Header({
                             Trade
                         </button>
                     )}
-                    <SignOutButton />
+                    <button
+                        type="button"
+                        className="tp-link"
+                        onClick={() => signIn.end()}
+                    >
+                        Sign out
+                    </button>
                 </div>
-            </HeaderRow>
-            <HeaderRow>
+            </div>
+            <div className={styles.row}>
                 <fieldset className={styles.timeframes}>
-                    <legend className="hint">Timeframe</legend>
+                    <legend className="tp-hint">Timeframe</legend>
                     {Object.entries(TIMEFRAMES).map(([value, label]) => (
                         <label key={value}>
                             <input
@@ -170,7 +166,7 @@ export function Header({
                     {market.isAway && (
                         <button
                             type="button"
-                            className="link"
+                            className="tp-link"
                             title={market.reason}
                             onClick={() => chart.retry()}
                         >
@@ -178,8 +174,8 @@ export function Header({
                         </button>
                     )}
                 </div>
-                <StatusText workspace={workspace} />
-            </HeaderRow>
+                <ChartLight workspace={workspace} />
+            </div>
         </header>
     )
 }
@@ -212,32 +208,9 @@ function Price({ workspace }: { workspace: Workspace }) {
     )
 }
 
-/** A market opens and closes without a message. */
-const LOOK_AGAIN_MS = 15_000
-
-function StatusText({
-    workspace: {
-        chart: { status, market, quote },
-    },
-}: {
-    workspace: Workspace
-}) {
-    useStore(status)
-    useStore(market)
-    useStore(quote)
-    const [, lookAgain] = useReducer((count: number) => count + 1, 0)
-    useEffect(() => {
-        const timer = setInterval(lookAgain, LOOK_AGAIN_MS)
-
-        return () => clearInterval(timer)
-    }, [])
-    const [text, kind] = statusText(status.link, market, quote)
+/** Apart, so that a price only draws this again. */
+function ChartLight({ workspace }: { workspace: Workspace }) {
+    const [text, kind] = useChartStatus(workspace.chart)
 
     return <StatusLight text={text} kind={kind} />
 }
-
-export const StatusLight = ({ text, kind }: { text: string; kind: string }) => (
-    <output id="status" className={styles.status} data-kind={kind}>
-        {text}
-    </output>
-)

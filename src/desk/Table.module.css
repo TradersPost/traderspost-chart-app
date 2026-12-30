@@ -8,15 +8,15 @@
 .table th {
     position: sticky;
     top: 0;
-    background: var(--page);
-    color: var(--muted);
+    background: var(--tp-page);
+    color: var(--tp-muted);
     font-weight: 400;
     text-align: left;
 }
 .table :is(th, td) {
     height: 36px;
     padding: 4px 12px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--tp-line);
 }
 .table [data-number] {
     text-align: right;
@@ -40,7 +40,7 @@
     padding-top: 3px;
     padding-bottom: 3px;
     text-align: right;
-    background: var(--page);
+    background: var(--tp-page);
 }
 /* A row is a card of two lines, as the table would be cut off. */
 @media (max-width: 640px) {
@@ -61,7 +61,7 @@
         gap: 3px 8px;
         align-items: center;
         padding: 10px 12px;
-        border-bottom: 1px solid var(--line);
+        border-bottom: 1px solid var(--tp-line);
     }
     /* Ends the first line. */
     .table tbody tr::after {
@@ -75,7 +75,7 @@
         height: auto;
         padding: 0;
         border: 0;
-        color: var(--muted);
+        color: var(--tp-muted);
     }
     .table
         tbody
@@ -88,7 +88,7 @@
             [data-column="status"]
         ) {
         order: 0;
-        color: var(--text);
+        color: var(--tp-text);
         font-size: 14px;
     }
     .table

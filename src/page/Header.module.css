@@ -4,18 +4,14 @@
     gap: 8px 16px;
     align-items: center;
     padding: 10px 16px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--tp-line);
 }
 /* As high while the page connects as with the symbol in it. */
 .row:first-child {
     min-height: 59px;
 }
-.brand {
-    display: flex;
-    margin-right: 4px;
-}
-.brand img {
-    height: 16px;
+.sign.sign {
+    display: none;
 }
 .quote {
     display: flex;
@@ -33,7 +29,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--muted);
+    color: var(--tp-muted);
 }
 .picked {
     text-align: left;
@@ -45,13 +41,13 @@
     margin-left: auto;
 }
 .connect {
-    color: var(--accent);
+    color: var(--tp-accent);
 }
 .trade[aria-expanded="false"] {
     color: #fff;
     font-weight: 700;
-    background: var(--button);
-    border-color: var(--button);
+    background: var(--tp-button);
+    border-color: var(--tp-button);
 }
 .timeframes {
     display: flex;
@@ -60,19 +56,19 @@
     position: relative;
     padding: 5px 9px;
     border-radius: 6px;
-    color: var(--muted);
+    color: var(--tp-muted);
     cursor: pointer;
 }
 .timeframes label:hover {
-    color: var(--text);
+    color: var(--tp-text);
 }
 .timeframes label:has(:checked) {
-    color: var(--text);
-    background: var(--line);
+    color: var(--tp-text);
+    background: var(--tp-line);
     font-weight: 700;
 }
 .timeframes label:has(:focus-visible) {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--tp-accent);
 }
 .timeframes input {
     position: absolute;
@@ -81,30 +77,14 @@
 .data {
     margin-left: auto;
     font-size: 13px;
-    color: var(--muted);
-}
-.status {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    color: var(--muted);
-    font-size: 13px;
-}
-.status::before {
-    content: "";
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--muted);
-}
-.status[data-kind="live"]::before {
-    background: var(--up);
-}
-.status[data-kind="wait"]::before {
-    background: var(--wait);
+    color: var(--tp-muted);
 }
 @media (max-width: 1100px) {
-    .brand img {
+    .words.words {
+        display: none;
+    }
+    .sign.sign {
+        display: block;
         height: 22px;
     }
 }

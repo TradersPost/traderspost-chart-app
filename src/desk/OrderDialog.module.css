@@ -6,7 +6,7 @@
 .why {
     margin: 12px 0 0;
     padding: 10px 12px;
-    border-left: 3px solid var(--down);
+    border-left: 3px solid var(--tp-down);
     border-radius: 6px;
     background: #f236451a;
     overflow-wrap: anywhere;
@@ -15,7 +15,7 @@
     margin: 18px 0 2px;
     font-size: 13px;
     font-weight: 700;
-    color: var(--muted);
+    color: var(--tp-muted);
 }
 .history,
 .linked {
@@ -40,7 +40,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--accent);
+    background: var(--tp-accent);
 }
 .history li:not(:last-child)::after {
     content: "";
@@ -49,11 +49,11 @@
     bottom: -9px;
     left: 6px;
     width: 2px;
-    background: var(--line);
+    background: var(--tp-line);
 }
 .history time {
     white-space: nowrap;
-    color: var(--muted);
+    color: var(--tp-muted);
 }
 .linked button {
     align-items: baseline;

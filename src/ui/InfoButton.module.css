@@ -8,11 +8,11 @@
     border: 0;
     border-radius: 6px;
     background: none;
-    color: var(--muted);
+    color: var(--tp-muted);
 }
 .info:hover {
-    color: var(--text);
-    background: var(--line);
+    color: var(--tp-text);
+    background: var(--tp-line);
 }
 .info svg {
     width: 16px;

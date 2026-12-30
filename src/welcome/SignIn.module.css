@@ -23,7 +23,7 @@
     position: absolute;
     z-index: 0;
     inset: 0;
-    background: linear-gradient(to right, var(--page) 30%, transparent 64%);
+    background: linear-gradient(to right, var(--tp-page) 30%, transparent 64%);
 }
 .scene {
     z-index: -1;
@@ -47,18 +47,18 @@
     color: #fff;
 }
 .profit {
-    background: var(--buy);
+    background: var(--tp-buy);
 }
 .entry {
-    background: var(--button);
+    background: var(--tp-button);
 }
 .loss {
-    background: var(--sell);
+    background: var(--tp-sell);
 }
 .labels .price {
     margin-left: 96px;
-    background: var(--text);
-    color: var(--page);
+    background: var(--tp-text);
+    color: var(--tp-page);
 }
 @media (prefers-reduced-motion: no-preference) {
     .page > .logo,
@@ -123,7 +123,7 @@
     justify-self: start;
     padding: 0;
     gap: 10px;
-    color: var(--text);
+    color: var(--tp-text);
 }
 .choice .check input {
     appearance: none;
@@ -133,11 +133,11 @@
     margin: 0;
     border: 1.5px solid #5b7488;
     border-radius: 6px;
-    background: var(--raised) center / 14px no-repeat;
+    background: var(--tp-raised) center / 14px no-repeat;
 }
 .choice .check input:checked {
-    border-color: var(--button);
-    background-color: var(--button);
+    border-color: var(--tp-button);
+    background-color: var(--tp-button);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E");
 }
 .choice :global(.help) {
@@ -145,15 +145,15 @@
     text-wrap: pretty;
 }
 .why {
-    color: var(--wait);
+    color: var(--tp-wait);
 }
 .why:empty {
     display: none;
 }
 .go {
     padding: 14px 20px;
-    background: var(--button);
-    border-color: var(--button);
+    background: var(--tp-button);
+    border-color: var(--tp-button);
     color: #fff;
     font-weight: 700;
     transition: filter 0.15s;
@@ -165,11 +165,11 @@
     filter: saturate(0.6) brightness(0.75);
 }
 .page footer {
-    color: var(--muted);
+    color: var(--tp-muted);
     font-size: 13px;
 }
 .page footer a {
-    color: var(--accent);
+    color: var(--tp-accent);
 }
 /* The chart on top, the words below it. */
 @media (max-width: 800px) {
@@ -184,7 +184,7 @@
         background: linear-gradient(
             to bottom,
             transparent 22dvh,
-            var(--page) 47dvh
+            var(--tp-page) 47dvh
         );
     }
     .labels {
