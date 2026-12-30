@@ -4,13 +4,13 @@
     align-items: center;
     min-height: 50px;
     padding: 6px 12px;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--tp-line);
     overflow-x: auto;
     scrollbar-width: none;
 }
 .strip p {
     margin: 0;
-    color: var(--muted);
+    color: var(--tp-muted);
     white-space: nowrap;
 }
 .strip dl {
@@ -22,7 +22,7 @@
 }
 .strip dt {
     font-size: 12px;
-    color: var(--muted);
+    color: var(--tp-muted);
 }
 .strip dd {
     margin: 0;

@@ -46,7 +46,7 @@ for (const [device, width, height] of [
             .click()
         await page.getByRole('link', { name: 'Allow' }).click()
         await expect(page.locator('#status')).toBeVisible()
-        await page.locator('#account').click()
+        await page.getByRole('combobox', { name: 'Account' }).click()
         await page.getByRole('option', { name: 'Alpaca Paper' }).click()
         await expect(page.locator('#price')).toBeVisible()
 

@@ -1,46 +1,27 @@
+import {
+    BrokerArc,
+    Logo,
+    type NotSignedIn,
+    useSignIn,
+} from '@traderspost/react'
 import { useEffect, useRef, useState } from 'react'
-import logo from '../assets/traderspost-logo.svg'
 import { goToSignIn } from '../traderspost/sign-in.ts'
 import { Check } from '../ui/Field.tsx'
-import { BrokerArc } from './BrokerArc.tsx'
 import styles from './SignIn.module.css'
 import { type Scene, showScene } from './scene.ts'
 
-/** Why the person is back here without being signed in. */
-type NotSignedIn = 'refused' | 'failed'
-
-const REASONS: Record<NotSignedIn, string> = {
-    refused: 'You did not allow access, so nothing was connected.',
-    failed: 'The sign-in did not finish. Try again.',
-}
-
 export function SignIn({ reason }: { reason: NotSignedIn | null }) {
-    const [isLeaving, setLeaving] = useState(false)
     const [isLive, setLive] = useState(false)
-    const [why, setWhy] = useState(reason === null ? '' : REASONS[reason])
-    useReload()
-    const go = async () => {
-        setLeaving(true)
-        try {
-            await goToSignIn(isLive)
-        } catch (error) {
-            console.error(error)
-            setLeaving(false)
-            setWhy('TradersPost could not be reached. Try again.')
-        }
-    }
+    const { isLeaving, why, go } = useSignIn({
+        reason,
+        onSignIn: () => goToSignIn(isLive),
+    })
 
     return (
         <main className={styles.page} aria-labelledby="sign-in-title">
             <Background isDiving={isLeaving} />
             <BrokerArc isDiving={isLeaving} />
-            <img
-                className={styles.logo}
-                src={logo}
-                alt="TradersPost"
-                width="208"
-                height="22"
-            />
+            <Logo className={styles.logo ?? ''} />
             <form
                 className={styles.form}
                 onSubmit={event => {
@@ -99,20 +80,6 @@ export function SignIn({ reason }: { reason: NotSignedIn | null }) {
             </footer>
         </main>
     )
-}
-
-/** Back from TradersPost, a browser may show the page as it was left, with the button off. */
-function useReload(): void {
-    useEffect(() => {
-        const again = ({ persisted }: PageTransitionEvent) => {
-            if (persisted) {
-                location.reload()
-            }
-        }
-        addEventListener('pageshow', again)
-
-        return () => removeEventListener('pageshow', again)
-    }, [])
 }
 
 /** The scene, which moves by itself: React only puts it there. */

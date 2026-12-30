@@ -6,11 +6,11 @@
     padding: 0;
     border: 0;
     background: none;
-    color: var(--muted);
+    color: var(--tp-muted);
     font-size: 22px;
     line-height: 1;
 }
 .close:hover {
-    color: var(--text);
-    background: var(--line);
+    color: var(--tp-text);
+    background: var(--tp-line);
 }

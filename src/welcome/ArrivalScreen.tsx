@@ -1,6 +1,5 @@
+import { BrokerLogo, useStore } from '@traderspost/react'
 import { type CSSProperties, useEffect, useRef } from 'react'
-import { BrokerLogo } from '../ui/BrokerLogo.tsx'
-import { useStore } from '../ui/use-store.ts'
 import styles from './ArrivalScreen.module.css'
 import type { Arrival } from './arrival.ts'
 import { fly } from './flight.ts'
@@ -125,7 +124,7 @@ function Broker({
 
 /** To the account menu in the header, where they are from now on. */
 function flyToMenu(broker: HTMLElement, index: number): void {
-    const menu = document.querySelector('#account > :first-child')
+    const menu = document.querySelector('.tp-account-button > .tp-logo')
     const from = broker.firstElementChild?.getBoundingClientRect()
     if (menu === null || from === undefined) {
         return

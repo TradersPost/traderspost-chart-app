@@ -1,14 +1,12 @@
 import type { OrderChange } from '@traderspost/accounts'
 import { FIELD_NAMES, fieldText, fieldValue } from '@traderspost/accounts/text'
 import { changeOf } from '@traderspost/orders'
+import { AccountLine, Dialog, OrderHead } from '@traderspost/react'
 import type { Order } from '@traderspost/sdk'
 import { type SubmitEvent, useEffect, useRef, useState } from 'react'
-import { AccountLine } from '../ui/AccountLine.tsx'
-import { Dialog } from '../ui/Dialog.tsx'
 import { NumberField, SelectField } from '../ui/Field.tsx'
 import type { Desk } from './desk.ts'
 import styles from './OrderEditor.module.css'
-import { Head } from './parts.tsx'
 
 /** The form to change an open order with. It offers what the broker lets change. */
 export function OrderEditor({
@@ -44,8 +42,8 @@ export function OrderEditor({
             <form ref={form} onSubmit={submit}>
                 <h2 id="edit-title">Edit order</h2>
                 <AccountLine account={account} />
-                <p className={`head ${styles.head}`}>
-                    <Head one={order} />
+                <p className={`tp-head ${styles.head}`}>
+                    <OrderHead one={order} />
                 </p>
                 <div className={styles.fields}>
                     {capabilities.editable(account, order).map(field => {
@@ -78,11 +76,11 @@ export function OrderEditor({
                 <p className={styles.why} role="alert">
                     {why}
                 </p>
-                <div className="actions">
+                <div className="tp-actions">
                     <button type="button" onClick={onClose}>
                         Go back
                     </button>
-                    <button type="submit" className="main">
+                    <button type="submit" className="tp-main">
                         Review change
                     </button>
                 </div>

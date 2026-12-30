@@ -1,7 +1,7 @@
+import { SideBadge } from '@traderspost/react'
 import { type KeyboardEvent, useLayoutEffect, useRef } from 'react'
 import styles from './ActionMenu.module.css'
 import type { Menu } from './menus.ts'
-import { Badge } from './parts.tsx'
 
 /** How far it stays from the edge of the page. */
 const EDGE = 8
@@ -75,7 +75,7 @@ export function ActionMenu({
                         run()
                     }}
                 >
-                    {side !== undefined && <Badge side={side} />}
+                    {side !== undefined && <SideBadge side={side} />}
                     {label}
                     {why !== '' && <span className={styles.why}>{why}</span>}
                 </button>

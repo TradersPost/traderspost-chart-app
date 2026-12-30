@@ -8,6 +8,7 @@ import {
     type Instrument,
     isWorking,
     type LiveStream,
+    Notice,
     Store,
 } from '@traderspost/accounts'
 import {
@@ -23,7 +24,6 @@ import { SymbolDetails } from '../symbols/details.ts'
 import { traderspost } from '../traderspost/client.ts'
 import { OptionChain } from './chain.ts'
 import { type Menu, positionMenu, priceMenu } from './menus.ts'
-import { Notice } from './notice.ts'
 import { ChartTicket } from './ticket.ts'
 
 export class Desk extends Store {

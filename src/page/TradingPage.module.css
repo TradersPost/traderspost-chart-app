@@ -10,9 +10,6 @@
     display: grid;
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
 }
-.end {
-    margin-left: auto;
-}
 /* After a sign-in they come in around the chart, over the scene that becomes it. */
 .page[data-arrival="waiting"],
 .page[data-arrival="flying"],
@@ -23,7 +20,7 @@
     > main > :not(:first-child) {
         position: relative;
         z-index: 20;
-        background: var(--page);
+        background: var(--tp-page);
     }
 }
 .page[data-arrival="waiting"],

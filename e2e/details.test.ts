@@ -8,7 +8,7 @@ test('shows all of an order and follows it, and what the symbol is', async ({
     await page.getByRole('button', { name: 'Sign in to TradersPost' }).click()
     await page.getByRole('link', { name: 'Allow' }).click()
     await expect(page.locator('#status')).toHaveText('Live')
-    await page.locator('#account').click()
+    await page.getByRole('combobox', { name: 'Account' }).click()
     await page.getByRole('option', { name: 'TradersPost Paper' }).click()
     await page.getByRole('button', { name: 'Trade', exact: true }).click()
     const form = page.getByRole('form', { name: 'Order form' })

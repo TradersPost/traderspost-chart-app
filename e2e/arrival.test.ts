@@ -72,7 +72,7 @@ test('does not wait for a chart that is late', async ({ page }) => {
     await expect(scene(page)).toBeVisible()
 
     await expect(scene(page)).toBeHidden()
-    await expect(page.locator('#account')).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Account' })).toBeVisible()
 })
 
 test('makes way for what went wrong', async ({ page }) => {
@@ -82,7 +82,7 @@ test('makes way for what went wrong', async ({ page }) => {
     await signIn(page)
 
     await expect(page.getByRole('alert')).toContainText(
-        'Charts could not be loaded',
+        'Your accounts could not be loaded',
     )
     await expect(scene(page)).toBeHidden()
 })

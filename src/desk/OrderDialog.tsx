@@ -2,6 +2,7 @@ import { isWorking } from '@traderspost/accounts'
 import {
     aboutText,
     amountText,
+    CLASS_NAMES,
     capitalized,
     durationText,
     momentText,
@@ -10,16 +11,20 @@ import {
     trailText,
     words,
 } from '@traderspost/accounts/text'
+import {
+    AccountLine,
+    type Detail,
+    Details,
+    Dialog,
+    Figures,
+    OrderHead,
+    useStore,
+} from '@traderspost/react'
 import type { Order } from '@traderspost/sdk'
-import { CLASS_NAMES } from '../symbols/search.ts'
-import { AccountLine } from '../ui/AccountLine.tsx'
 import { CloseButton } from '../ui/CloseButton.tsx'
-import { Dialog } from '../ui/Dialog.tsx'
-import { useStore } from '../ui/use-store.ts'
 import type { Desk } from './desk.ts'
-import { type Detail, Details, Figures } from './Facts.tsx'
 import styles from './OrderDialog.module.css'
-import { Head, Status } from './parts.tsx'
+import { Status } from './parts.tsx'
 import { dayText } from './text.ts'
 
 /** All there is to know of an order, and what can still be done with it. It changes as the order does. */
@@ -56,12 +61,12 @@ export function OrderDialog({
                 />
             </header>
             <AccountLine account={account} />
-            <p className="head">
-                <Head one={order} />
+            <p className="tp-head">
+                <OrderHead one={order} />
             </p>
             <button
                 type="button"
-                className="link"
+                className="tp-link"
                 onClick={() => desk.showSymbol(order)}
             >
                 About {order.symbol}
@@ -119,7 +124,7 @@ export function OrderDialog({
                     </ul>
                 </>
             )}
-            <div className="actions">
+            <div className="tp-actions">
                 {canEdit && (
                     <button type="button" onClick={() => desk.edit(order)}>
                         Edit

@@ -1,6 +1,6 @@
 import type { Balance, Worth } from '@traderspost/accounts'
 import { profitText, signedText, wayOf } from '@traderspost/accounts/text'
-import { Pending } from '../ui/Pending.tsx'
+import { Pending } from '@traderspost/react'
 import styles from './BalanceStrip.module.css'
 
 /** What the account is worth, above its positions. */
@@ -21,7 +21,7 @@ export function BalanceStrip({ balance }: { balance: Balance }) {
                     {now !== null && <p>Not up to date</p>}
                     <button
                         type="button"
-                        className="link"
+                        className="tp-link"
                         onClick={() => balance.load()}
                     >
                         Try again

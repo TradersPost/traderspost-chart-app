@@ -5,6 +5,7 @@ import {
     hasCode,
     type Instrument,
     keyOfPosition,
+    type Notice,
     needsReconnect,
     orderTime,
 } from '@traderspost/accounts'
@@ -24,16 +25,14 @@ import {
     when,
     words,
 } from '@traderspost/accounts/text'
+import { Pending, useStore } from '@traderspost/react'
 import type { Order } from '@traderspost/sdk'
 import { type ReactNode, useState } from 'react'
 import { InfoButton } from '../ui/InfoButton.tsx'
-import { Pending } from '../ui/Pending.tsx'
-import { useStore } from '../ui/use-store.ts'
 import { BalanceStrip } from './BalanceStrip.tsx'
 import styles from './BookPanel.module.css'
 import type { Desk } from './desk.ts'
 import { kept } from './kept.ts'
-import type { Notice } from './notice.ts'
 import { Side, Status } from './parts.tsx'
 import { type Column, Table } from './Table.tsx'
 
@@ -180,7 +179,7 @@ function Nothing({ tab, book }: { tab: Tab; book: AccountBook }) {
     if (book.read !== 'ready') {
         return (
             <div className={styles.waiting} aria-busy>
-                <span className="hint">Loading</span>
+                <span className="tp-hint">Loading</span>
                 {['9ch', '7ch', '8ch'].map(width => (
                     <p key={width}>
                         <Pending width={width} />

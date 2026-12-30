@@ -20,11 +20,10 @@ import {
     warningText,
     whyText,
 } from '@traderspost/orders/text'
+import { AccountLine, useStore } from '@traderspost/react'
 import { type SubmitEvent, useLayoutEffect, useRef } from 'react'
-import { AccountLine } from '../ui/AccountLine.tsx'
 import { CloseButton } from '../ui/CloseButton.tsx'
 import { Check, NumberField, SelectField } from '../ui/Field.tsx'
-import { useStore } from '../ui/use-store.ts'
 import { Profit } from './parts.tsx'
 import styles from './TicketForm.module.css'
 import type { ChartTicket } from './ticket.ts'
@@ -99,7 +98,7 @@ export function TicketForm({
                     <p className={styles.about}>{instrument.about}</p>
                     <button
                         type="button"
-                        className={`link ${styles.back}`}
+                        className={`tp-link ${styles.back}`}
                         onClick={() => ticket.trade(ticket.charted)}
                     >
                         Back to {ticket.charted.symbol}
@@ -108,10 +107,10 @@ export function TicketForm({
             )}
             <Held ticket={ticket} book={book} />
             <p className={styles.why} role="status">
-                {isLoading ? <span className="hint">{why}</span> : why}
+                {isLoading ? <span className="tp-hint">{why}</span> : why}
             </p>
             {can !== null && !isLoading && !account.canTrade && (
-                <button type="button" className="link" onClick={onAllow}>
+                <button type="button" className="tp-link" onClick={onAllow}>
                     Sign in again to allow it
                 </button>
             )}
