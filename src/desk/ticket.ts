@@ -113,6 +113,11 @@ export class Ticket extends Store {
         return isSameInstrument(this.instrument, this.charted)
     }
 
+    /** The price on the chart, whatever is ordered. */
+    get chartedPrice(): number | null {
+        return this.#on.quote.price
+    }
+
     /** The price of what is ordered, or null: that of an option is only in its chain. */
     get price(): number | null {
         return this.isCharted ? this.#on.quote.price : null

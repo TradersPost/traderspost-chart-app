@@ -2,7 +2,7 @@ import type { Ticker, TickerAssetClass } from '@traderspost/sdk'
 import type { Account, Instrument } from '../traderspost/accounts.ts'
 import { traderspost } from '../traderspost/client.ts'
 
-/** Suggested before anything is typed, as far as the account can chart them. */
+/** Suggested before anything is typed, as far as they are something for the account. */
 const POPULAR: Instrument[] = [
     { symbol: 'AAPL', assetClass: 'us_equity', about: 'Apple' },
     { symbol: 'SPY', assetClass: 'us_equity', about: 'S&P 500 ETF' },
@@ -42,11 +42,11 @@ export const CLASS_NAMES: Partial<Record<TickerAssetClass, string>> = {
     index_options: 'Index option',
 }
 
-/** An account with nothing to chart offers what its broker trades: the chart then says why it is empty. */
+/** What cannot be charted is offered too, as it can be traded: the chart then says why it is empty. */
 const isOffered =
     ({ classes }: Account) =>
     ({ assetClass }: Instrument): boolean =>
-        classes.length === 0 || classes.includes(assetClass)
+        classes.includes(assetClass)
 
 const rowOf = (ticker: Ticker): Instrument => ({
     symbol: ticker.currentContract?.name ?? ticker.name,

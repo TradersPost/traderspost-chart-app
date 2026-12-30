@@ -33,7 +33,7 @@ export function priceMenu(
     { x, y }: Place,
 ): Menu {
     const types = ticket.startable()
-    const { price: priceNow } = ticket
+    const { chartedPrice: priceNow } = ticket
     const orders: [OrderSide, 'limit' | 'stop', isAbove: boolean][] = [
         ['buy', 'limit', false],
         ['sell', 'stop', false],

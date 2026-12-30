@@ -203,3 +203,17 @@ test('trades live only when that was allowed', async ({ page }) => {
     )
     await confirm(page, 'Go back')
 })
+
+test('a symbol is picked on release, so that a finger can scroll the list', async ({
+    page,
+}) => {
+    await signIn(page)
+    const box = page.getByRole('combobox', { name: 'Symbol' })
+    await box.click()
+    await page.getByRole('option', { name: /^ETH-USD/ }).hover()
+    await page.mouse.down()
+    await expect(page.getByRole('listbox', { name: 'Symbols' })).toBeVisible()
+    await expect(box).toHaveValue('BTC-USD')
+    await page.mouse.up()
+    await expect(box).toHaveValue('ETH-USD')
+})

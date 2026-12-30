@@ -1,10 +1,4 @@
-import {
-    type KeyboardEvent,
-    type PointerEvent,
-    useEffect,
-    useRef,
-    useState,
-} from 'react'
+import { type KeyboardEvent, useEffect, useRef, useState } from 'react'
 import type { Account, Instrument } from '../traderspost/accounts.ts'
 import styles from './SymbolPicker.module.css'
 import { CLASS_NAMES, search } from './search.ts'
@@ -132,6 +126,8 @@ export function SymbolPicker({
                     className={styles.list}
                     role="listbox"
                     aria-label="Symbols"
+                    // The box keeps the focus: without it the list closes.
+                    onMouseDown={event => event.preventDefault()}
                 >
                     {found.rows.map((row, index) => (
                         <Suggestion
@@ -139,11 +135,7 @@ export function SymbolPicker({
                             id={`suggestion-${index}`}
                             row={row}
                             isActive={index === active}
-                            // Before the box loses the focus, which closes the list.
-                            onPointerDown={event => {
-                                event.preventDefault()
-                                pick(row)
-                            }}
+                            onClick={() => pick(row)}
                         />
                     ))}
                     {found.rows.length === 0 && (
@@ -162,20 +154,20 @@ const Suggestion = ({
     id,
     row: { symbol, root, about, assetClass },
     isActive,
-    onPointerDown,
+    onClick,
 }: {
     id: string
     row: Instrument
     isActive: boolean
-    onPointerDown: (event: PointerEvent) => void
+    onClick: () => void
 }) => (
-    // biome-ignore lint/a11y/useFocusableInteractive: the focus stays in the box.
+    // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: the focus and the keys stay in the box.
     <div
         id={id}
         className={styles.option}
         role="option"
         aria-selected={isActive}
-        onPointerDown={onPointerDown}
+        onClick={onClick}
     >
         <span className={styles.symbol}>{symbol}</span>
         <span className={styles.about}>

@@ -218,7 +218,8 @@ TradersPost only. If your app needs more than that, keep the tokens on a server.
 **Orders** are previewed, confirmed by the person and sent once. They are never sent again by themselves: after a failure that may have reached
 the broker, the app says to check first.
 
-**Positions and orders** are read once and then kept by the stream. They are read again only after the stream was away or skipped a change.
+**Positions and orders** are read once and then kept by the stream. They are read again after the stream was away or skipped a change, and
+positions also when it told only a part of what changed.
 
 **Balances** are in no stream. They are read once, move with the prices of the open positions, and are read again after an order or position
 changed.
@@ -241,7 +242,7 @@ the newest are read every 5 seconds.
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `Port 8899 is already in use`                | `npm run dev` and `npm run demo` use the same port. Stop the other one first                    |
 | You have to sign in again in a new tab       | That is on purpose: a sign-in belongs to its tab                                                |
-| "Live in another tab"                        | An account has one live stream at a time. Go back to this tab to take it over                   |
+| "Live in another tab"                        | Your plan limits how many live streams are open. Return to this tab to go on                    |
 | Market data from TradersPost                 | Your broker has none for this symbol, or did not answer                                         |
 | "It is not clear if this went through"       | No answer came back. Look at your orders and positions before you try again                     |
 | "This app may not trade with real money yet" | Real money was not allowed at the sign-in. Choose "Sign in again to allow it" in the order form |

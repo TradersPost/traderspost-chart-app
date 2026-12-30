@@ -4,7 +4,7 @@ import { amountText, priceText } from '../format.ts'
 import type { AccountBook, HeldPosition } from '../traderspost/book.ts'
 import type { EditableField, OrderChange } from '../traderspost/capabilities.ts'
 import { traderspost } from '../traderspost/client.ts'
-import { NotSentError } from '../traderspost/errors.ts'
+import { accepted, NotSentError } from '../traderspost/errors.ts'
 import { exitKind, keyOfPosition, workingIn } from '../traderspost/orders.ts'
 import {
     type Confirmation,
@@ -134,7 +134,9 @@ export class Trader {
             check: about.check,
             preview: id => traderspost.orders.previewCreate({ id, body }),
             send: async id => {
-                const sent = await traderspost.orders.create({ id, body })
+                const sent = accepted(
+                    await traderspost.orders.create({ id, body }),
+                )
                 this.#keep(id, sent.order)
 
                 return sent
@@ -264,8 +266,14 @@ export class Trader {
             title: 'Change this order?',
             preview: id =>
                 traderspost.orders.previewModify({ id, orderId, body: change }),
-            send: id =>
-                traderspost.orders.modify({ id, orderId, body: change }),
+            send: async id =>
+                accepted(
+                    await traderspost.orders.modify({
+                        id,
+                        orderId,
+                        body: change,
+                    }),
+                ),
             onEnd,
             lines: ({ warnings }) => ({
                 head: order,
@@ -396,11 +404,13 @@ export class Trader {
             preview: id =>
                 traderspost.positions.previewClose({ id, symbol, assetClass }),
             send: async id => {
-                const sent = await traderspost.positions.close({
-                    id,
-                    symbol,
-                    assetClass,
-                })
+                const sent = accepted(
+                    await traderspost.positions.close({
+                        id,
+                        symbol,
+                        assetClass,
+                    }),
+                )
                 this.#keep(id, sent.order)
 
                 return sent

@@ -1,5 +1,6 @@
 import type {
     BarTimeframe,
+    BrokerCapabilities,
     ConnectionAccount,
     Scope,
     TickerAssetClass,
@@ -30,6 +31,7 @@ export interface Account {
     /** Whether the person allowed this app to trade in accounts of this mode. */
     canTrade: boolean
     label: string
+    /** What is offered in the search: what the broker trades, and what it has bars of. */
     classes: TickerAssetClass[]
     /** In the order to try them. */
     feeds: [Feed, ...Feed[]]
@@ -62,8 +64,6 @@ export type Timeframe = BarTimeframe
 
 /** What TradersPost has market data of itself, for the brokers that share none. */
 export const OWN_CLASSES: TickerAssetClass[] = ['us_equity', 'crypto', 'forex']
-/** Brokers with bars of the past and no stream to make live ones of. */
-const HISTORY_ONLY = new Set(['publiccom'])
 
 const OWN_FEED: Feed = { name: 'traderspost', label: 'TradersPost' }
 
@@ -72,17 +72,24 @@ export async function accountsOf(
     stream: LiveStream,
     scopes: Scope[],
 ): Promise<[Account, ...Account[]]> {
-    const [brokers, rows] = await Promise.all([
-        Array.fromAsync(traderspost.brokers.listAll({ limit: 100 })),
-        Array.fromAsync(traderspost.connectionAccounts.listAll({ limit: 100 })),
-    ])
+    const rows = await Array.fromAsync(
+        traderspost.connectionAccounts.listAll({ limit: 100 }),
+    )
+    const brokers = new Map(
+        await Promise.all(
+            [...new Set(rows.map(({ brokerId }) => brokerId))].map(
+                async id =>
+                    [
+                        id,
+                        await traderspost.brokers.getCapabilities({ id }),
+                    ] as const,
+            ),
+        ),
+    )
     const accounts = rows.map(row =>
         accountOf(row, {
-            hasBars:
-                stream.charting.has(row.id) || HISTORY_ONLY.has(row.brokerSlug),
-            traded:
-                brokers.find(({ slug }) => slug === row.brokerSlug)
-                    ?.assetClasses ?? [],
+            can: brokers.get(row.brokerId),
+            isCharting: stream.charting.has(row.id),
             canTrade: scopes.includes(`write:trading:${row.mode}`),
         }),
     )
@@ -120,11 +127,21 @@ function accountOf(
         entryLocked,
     }: ConnectionAccount,
     {
-        hasBars,
-        traded,
+        can,
+        isCharting,
         canTrade,
-    }: { hasBars: boolean; traded: TickerAssetClass[]; canTrade: boolean },
+    }: {
+        can: BrokerCapabilities | undefined
+        isCharting: boolean
+        canTrade: boolean
+    },
 ): Account {
+    const { assetClasses = [], historicalBarAssetClasses = [] } = can ?? {}
+    // Some brokers have bars of the past, and no stream to make live ones of.
+    const hasBars =
+        isCharting ||
+        (historicalBarAssetClasses.length > 0 &&
+            can?.liveBarAssetClasses.length === 0)
     // Vela routes no provider whose name has a hyphen.
     const key = `account${id.replaceAll('-', '')}`
 
@@ -141,15 +158,7 @@ function accountOf(
         label: name.toLowerCase().includes(broker.toLowerCase())
             ? name
             : `${name || 'Account'} (${broker})`,
-        classes: hasBars
-            ? [
-                  ...traded,
-                  // The API lists the options of an index, not the index.
-                  ...(traded.includes('index_options')
-                      ? ['index' as const]
-                      : []),
-              ]
-            : traded.filter(one => OWN_CLASSES.includes(one)),
+        classes: [...new Set([...assetClasses, ...historicalBarAssetClasses])],
         feeds: hasBars
             ? [{ name: key, label: broker, account: id }, OWN_FEED]
             : [OWN_FEED],

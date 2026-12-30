@@ -78,7 +78,6 @@
 /* On signing in they fly past, as the scene does. */
 .arc[data-diving] .place {
     opacity: 0;
-    transform: translateY(-20dvh) scale(calc(1.4 + 1.6 * var(--near)));
 }
 @media (max-width: 800px) {
     .place {
@@ -105,6 +104,9 @@
             come 0.9s calc(0.2s + var(--near) * 0.7s) backwards
             cubic-bezier(0.2, 0.8, 0.2, 1),
             float 6s calc(var(--near) * -7s) ease-in-out infinite alternate;
+    }
+    .arc[data-diving] .place {
+        transform: translateY(-20dvh) scale(calc(1.4 + 1.6 * var(--near)));
     }
 }
 @keyframes come {

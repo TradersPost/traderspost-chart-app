@@ -47,7 +47,7 @@ export function TicketForm({
     const form = useRef<HTMLFormElement>(null)
     const { fields, instrument, can, why, isReady, isLoading, focus } = ticket
     const { account } = book
-    // After the fields can be typed in.
+    // After the fields can be typed in, and each time it is asked for, also twice for the same one.
     useLayoutEffect(() => {
         if (focus !== null) {
             const field = form.current?.elements.namedItem(focus)
@@ -56,7 +56,7 @@ export function TicketForm({
             }
             ticket.focus = isReady ? null : focus
         }
-    }, [ticket, focus, isReady])
+    })
 
     return (
         <form

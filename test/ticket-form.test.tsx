@@ -6,6 +6,7 @@ import { StrictMode } from 'react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { Market } from '../src/chart/market.ts'
 import { Quote } from '../src/chart/quote.ts'
+import { priceMenu } from '../src/desk/menus.ts'
 import { TicketForm } from '../src/desk/TicketForm.tsx'
 import { Ticket } from '../src/desk/ticket.ts'
 import type { Trader } from '../src/desk/trader.ts'
@@ -172,4 +173,36 @@ test('cannot be sent from an account that may not trade', async () => {
             .getByRole('button', { name: 'Review buy order' })
             .closest('fieldset:disabled'),
     ).not.toBeNull()
+})
+
+test('the chart offers only orders that wait, also with an option in the form', async () => {
+    const { ticket } = await open({
+        supportedOrderTypes: ['market', 'limit', 'stop'],
+    })
+    const offered = () =>
+        priceMenu(ticket, 110, { x: 0, y: 0 }).actions.map(
+            ({ side, label }) => `${side} ${label}`,
+        )
+    const waiting = offered()
+    expect(waiting).toHaveLength(2)
+
+    await act(async () =>
+        ticket.pick(
+            { symbol: 'AAPL 270115C100', assetClass: 'option', about: '' },
+            'buy',
+            '2.45',
+        ),
+    )
+
+    expect(ticket.price).toBeNull()
+    expect(offered()).toEqual(waiting)
+})
+
+test('a field is focused each time it is asked for', async () => {
+    const { ticket } = await open()
+    for (const _ of ['once', 'again']) {
+        await act(async () => ticket.ask('loss'))
+        expect(document.activeElement).toBe(field('Stop loss'))
+        await act(async () => field('Quantity').focus())
+    }
 })

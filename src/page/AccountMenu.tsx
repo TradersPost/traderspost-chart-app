@@ -127,7 +127,11 @@ export function AccountMenu({
                 <span className={styles.name}>{chosen.label}</span>
             </button>
             {isOpen && (
-                <div className={styles.menu}>
+                // biome-ignore lint/a11y/noStaticElementInteractions: it only keeps the focus at the button, without which the menu closes.
+                <div
+                    className={styles.menu}
+                    onMouseDown={event => event.preventDefault()}
+                >
                     <div id="accounts" role="listbox" aria-label="Accounts">
                         {MODES.map(([mode, title]) => (
                             <Fragment key={mode}>
@@ -152,9 +156,6 @@ export function AccountMenu({
                                                 data-active={
                                                     index === active ||
                                                     undefined
-                                                }
-                                                onPointerDown={event =>
-                                                    event.preventDefault()
                                                 }
                                                 onPointerMove={() =>
                                                     setActive(index)

@@ -109,8 +109,13 @@ export function providerOf(
                 return () => {}
             }
             const history = historyOf(symbol, timeframe)
+            let isStopped = false
             const take = (bar: ChartBar) => {
                 history.keep(bar)
+                // A read can end after another symbol was chosen, and its price is not that of the new one.
+                if (isStopped) {
+                    return
+                }
                 onBar(bar)
                 told(bar)
             }
@@ -129,7 +134,10 @@ export function providerOf(
             ) {
                 readAgain()
 
-                return () => clearInterval(timer)
+                return () => {
+                    isStopped = true
+                    clearInterval(timer)
+                }
             }
             let hasGap = false
             const stop = stream.bars(
@@ -153,6 +161,7 @@ export function providerOf(
             )
 
             return () => {
+                isStopped = true
                 stop()
                 clearInterval(timer)
             }

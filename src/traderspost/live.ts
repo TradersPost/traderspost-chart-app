@@ -20,7 +20,7 @@ import {
 import type { Feed } from './accounts.ts'
 import { traderspost } from './client.ts'
 
-/** How a subscription stands. `elsewhere`: another tab took the stream over, as an account has one at a time. */
+/** How a subscription stands. `elsewhere`: another tab took the stream over, as a plan allows only so many at a time. */
 export type Link = 'connecting' | 'live' | 'lost' | 'elsewhere' | 'refused'
 type Channel = 'bars' | 'quotes' | 'orders'
 

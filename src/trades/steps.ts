@@ -4,7 +4,7 @@ import type { AccountBook } from '../traderspost/book.ts'
 import { keyOfPosition } from '../traderspost/orders.ts'
 import type { Stepped } from './overlay.ts'
 
-/** The step the prices of an order go in: as the broker says, or as fine as the prices of the order are written. */
+/** The step the prices of an order go in: as the broker says, or as fine as the prices of the order are written, and that of a coin worth cents. */
 export function minMoveOf(
     { ticker }: Market,
     quote: Quote,
@@ -21,9 +21,12 @@ export function minMoveOf(
     if (said > 0) {
         return said
     }
-    const decimals = [order.limitPrice, order.stopPrice].map(
-        price => price?.split('.')[1]?.length ?? 0,
-    )
+    const isSmall = isCharted && quote.price !== null && quote.price < 1
+    const decimals = [
+        order.limitPrice,
+        order.stopPrice,
+        isSmall ? String(quote.price) : null,
+    ].map(price => price?.split('.')[1]?.length ?? 0)
 
     return 10 ** -Math.max(2, ...decimals)
 }

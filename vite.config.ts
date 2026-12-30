@@ -42,7 +42,7 @@ export default defineConfig(({ mode, command }) => {
             {
                 name: 'notice',
                 apply: 'build',
-                // Vela and Inter ask for it wherever the app is passed on.
+                // What is built in asks for it wherever the app is passed on.
                 generateBundle() {
                     this.emitFile({
                         type: 'asset',
