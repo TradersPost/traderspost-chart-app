@@ -5,7 +5,12 @@ The TradersPost name and logos (src/assets/) are trademarks of TradersPost, Inc.
 The license of this software does not cover them (Apache License, Version 2.0,
 Section 6). An app you make from this one uses a name and logo of its own.
 
-This product includes the software and the font below.
+The names and logos of brokers (src/assets/brokers/) are trademarks of their
+owners. They only identify what TradersPost connects to, and mean no
+affiliation, sponsorship or endorsement. The license does not cover them either.
+
+This product includes the software and the font below. React draws the page, and
+the others in the same section come with Vela.
 
 --------------------------------------------------------------------------------
 Vela, @luxalgo/vela, under the Apache License, Version 2.0
@@ -39,6 +44,34 @@ equivalent notice described above is not permitted.
 This file constitutes the NOTICE file described in Section 4(d) of the Apache
 License, Version 2.0: redistributions of this software, in source or binary
 form, must include a readable copy of these attribution notices.
+
+--------------------------------------------------------------------------------
+React, react, react-dom and scheduler, Zag, @zag-js, Floating UI, @floating-ui,
+and proxy-compare, under the MIT License
+--------------------------------------------------------------------------------
+
+Copyright (c) Meta Platforms, Inc. and affiliates.
+Copyright (c) 2021 Chakra UI
+Copyright (c) 2021-present Floating UI contributors
+Copyright (c) 2020 Daishi Kato
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 --------------------------------------------------------------------------------
 Inter, @fontsource-variable/inter, under the SIL Open Font License, Version 1.1

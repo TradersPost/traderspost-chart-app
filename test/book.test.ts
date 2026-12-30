@@ -2,6 +2,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { AccountBook } from '../src/traderspost/book.ts'
 import type { LiveStream } from '../src/traderspost/live.ts'
+import { profitAt } from '../src/traderspost/profit.ts'
 import { priceIn } from '../src/traderspost/quotes.ts'
 import { ACCOUNT, LONG, orderWith } from './orders.ts'
 
@@ -17,9 +18,9 @@ beforeEach(() => {
 test('a profit goes by the side, the size and the worth of a point', () => {
     const future = { ...LONG, quantity: '2', pointValue: '50' }
 
-    expect(book.profitAt(LONG, 103)).toBe(30)
-    expect(book.profitAt(future, 103)).toBe(300)
-    expect(book.profitAt({ ...future, side: 'short' }, 103)).toBe(-300)
+    expect(profitAt(LONG, 103)).toBe(30)
+    expect(profitAt(future, 103)).toBe(300)
+    expect(profitAt({ ...future, side: 'short' }, 103)).toBe(-300)
 })
 
 test('a profit that cannot be worked out is what the broker said', () => {

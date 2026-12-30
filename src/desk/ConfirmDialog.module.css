@@ -1,0 +1,118 @@
+.confirm.confirm {
+    border-top: 3px solid var(--line);
+}
+.confirm.confirm[data-tone="buy"] {
+    border-top-color: var(--up);
+}
+.confirm.confirm:is([data-tone="sell"], [data-tone="danger"]) {
+    border-top-color: var(--down);
+}
+.confirm.confirm[data-tone="main"] {
+    border-top-color: var(--accent);
+}
+.busy {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    min-height: 130px;
+    margin: 0;
+    color: var(--muted);
+}
+.busy::before,
+.send[aria-busy="true"]::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+    to {
+        rotate: 1turn;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .busy::before,
+    .send[aria-busy="true"]::before {
+        animation-duration: 4s;
+    }
+}
+.about {
+    margin: 0;
+    color: var(--muted);
+}
+.list li {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+.list li:last-child {
+    border: 0;
+}
+.list {
+    max-height: 40vh;
+    overflow-y: auto;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    font-variant-numeric: tabular-nums;
+}
+.list .about {
+    text-align: right;
+}
+.box {
+    margin: 8px 0;
+    padding: 10px 12px;
+    border-left: 3px solid var(--wait);
+    border-radius: 6px;
+    background: #f0b42914;
+}
+.box[data-kind="stop"] {
+    border-color: var(--down);
+    background: #f236451a;
+}
+.box strong {
+    font-size: 16px;
+}
+.box p {
+    margin: 4px 0 0;
+    overflow-wrap: anywhere;
+}
+.real {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-weight: 600;
+    color: #1a1200;
+    background: var(--wait);
+}
+.confirm .send {
+    display: inline-flex;
+    flex: 2;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-weight: 700;
+    background: var(--button);
+    border-color: var(--button);
+}
+.confirm .send:hover:enabled {
+    filter: brightness(1.12);
+}
+.confirm .send[data-tone="buy"] {
+    color: #fff;
+    background: var(--buy);
+    border-color: var(--buy);
+}
+.confirm .send:is([data-tone="sell"], [data-tone="danger"]) {
+    color: #fff;
+    background: var(--sell);
+    border-color: var(--sell);
+}

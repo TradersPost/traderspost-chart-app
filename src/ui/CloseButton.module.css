@@ -1,0 +1,16 @@
+.close {
+    align-self: center;
+    width: 30px;
+    height: 30px;
+    margin: -4px -8px -4px auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
+}
+.close:hover {
+    color: var(--text);
+    background: var(--line);
+}

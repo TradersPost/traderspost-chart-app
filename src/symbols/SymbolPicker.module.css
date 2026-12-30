@@ -1,0 +1,62 @@
+.picker {
+    position: relative;
+}
+.picker input {
+    width: 11em;
+    font-size: 16px;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+.list {
+    position: absolute;
+    z-index: 1000;
+    top: 100%;
+    left: 0;
+    width: 28em;
+    max-width: calc(100vw - 32px);
+    max-height: 24em;
+    overflow-y: auto;
+    margin: 4px 0 0;
+    padding: 4px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px #0008;
+}
+.option {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--muted);
+    cursor: pointer;
+}
+.option:hover,
+.option[aria-selected="true"] {
+    background: var(--line);
+}
+.none {
+    padding: 7px 8px;
+    color: var(--muted);
+}
+.symbol {
+    color: var(--text);
+    font-weight: 700;
+    white-space: nowrap;
+}
+.about {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.class {
+    font-size: 12px;
+    white-space: nowrap;
+}
+@media (max-width: 640px) {
+    .picker input {
+        width: 9em;
+    }
+}

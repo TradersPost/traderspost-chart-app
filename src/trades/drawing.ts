@@ -25,6 +25,47 @@ export function barAt(bars: RendererLayerArgs['bars'], time: number): number {
     return low - 1
 }
 
+/** The candles of the chart as they are in the window, in pixels, the newest first. */
+export interface PlacedCandles {
+    candles: { open: number; close: number; high: number; low: number }[]
+    /** The middle of the newest, and how far apart they are. */
+    x: number
+    step: number
+    /** How wide they are. */
+    body: number
+    wick: number
+}
+
+/** The candles that are in view, or null when the last one is not. */
+export function placeCandles(
+    { bars, coords, scale, bounds }: RendererLayerArgs,
+    { left, top }: { left: number; top: number },
+): PlacedCandles | null {
+    const { from, to } = coords.visibleLogicalRange()
+    const last = bars.length - 1
+    if (last < 0 || last > to || scale.max <= scale.min) {
+        return null
+    }
+    const y = (price: number) => top + coords.priceToY(price, scale, bounds)
+
+    return {
+        candles: bars
+            .slice(Math.max(0, Math.floor(from)))
+            .reverse()
+            .map(({ open, close, high, low }) => ({
+                open: y(open),
+                close: y(close),
+                high: y(high),
+                low: y(low),
+            })),
+        x: left + coords.logicalToX(last),
+        step: coords.pxPerBar(),
+        // As Vela draws them.
+        body: Math.max(1, Math.floor(coords.bodySpacing() * 0.7)),
+        wick: 1,
+    }
+}
+
 /** Where a label or a button was drawn, and what it is for. */
 interface Part extends Drag {
     left: number

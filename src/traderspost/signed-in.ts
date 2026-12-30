@@ -21,10 +21,10 @@ const LINK = 'chart-link'
 /** Why the person came back without being signed in. */
 export type NotSignedIn = 'refused' | 'failed'
 
-/** Finishes a sign-in when the person comes back from one. */
-export async function comeBack(): Promise<NotSignedIn | null> {
+/** Finishes a sign-in when the person comes back from one, and says how that went. */
+export async function comeBack(): Promise<'signed-in' | NotSignedIn | null> {
     const asked = new URLSearchParams(location.search)
-    let reason: NotSignedIn | null = null
+    let result: 'signed-in' | NotSignedIn | null = null
     if (asked.has('state')) {
         const answer = location.href
         // The code goes out of the address and the history, and the chart that was linked comes back.
@@ -32,13 +32,14 @@ export async function comeBack(): Promise<NotSignedIn | null> {
         sessionStorage.removeItem(LINK)
         try {
             await session.finish(answer)
+            result = 'signed-in'
         } catch (error) {
             const isRefused =
                 error instanceof OAuthError && error.code === 'access_denied'
             if (!isRefused) {
                 console.error(`The sign-in did not finish: ${messageOf(error)}`)
             }
-            reason = isRefused ? 'refused' : 'failed'
+            result = isRefused ? 'refused' : 'failed'
         }
     }
     if (session.isSignedIn && !(await isOnlyHere(session.id))) {
@@ -46,7 +47,7 @@ export async function comeBack(): Promise<NotSignedIn | null> {
         session.forget()
     }
 
-    return reason
+    return result
 }
 
 /** Holds the sign-in for as long as this page is open. */

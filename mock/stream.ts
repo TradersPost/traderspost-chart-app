@@ -4,6 +4,7 @@ import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { type WebSocket, WebSocketServer } from 'ws'
 import type { Change, MockBroker } from './broker.ts'
+import { channelsOf } from './brokers.ts'
 import { barNow, listingOf, quoteOf } from './market.ts'
 
 const PROTOCOL = 'traderspost.v1'
@@ -145,9 +146,9 @@ export class MockStreams {
                 mode,
                 broker_slug: slug,
                 platform_broker_slug: slug,
-                channels: ['bars', 'quotes', 'orders', 'positions'],
+                channels: channelsOf(slug),
             })),
-            sources: [{ source: 'traderspost', channels: ['bars'] }],
+            sources: [{ source: 'traderspost', channels: ['bars', 'quotes'] }],
         })
     }
 
@@ -207,6 +208,8 @@ export class MockStreams {
             sources: subscription.sources.map(source => ({ source, state })),
         })
         this.#snapshot(client, subscription, 'subscribe')
+        // The first prices come at once.
+        this.#market(client, subscription)
     }
 
     /** All orders and positions of the accounts of a subscription. */

@@ -1,0 +1,47 @@
+.badge {
+    display: inline-block;
+    margin-right: 8px;
+    padding: 2px 9px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0;
+    vertical-align: 3px;
+    color: #fff;
+}
+.badge[data-side="up"] {
+    background: var(--buy);
+}
+.badge[data-side="down"] {
+    background: var(--sell);
+}
+.side {
+    font-weight: 600;
+}
+.status {
+    white-space: nowrap;
+}
+.status::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 7px;
+    border-radius: 50%;
+    vertical-align: 1px;
+    background: var(--muted);
+}
+.status[data-state="on"]::before {
+    background: var(--accent);
+}
+.status[data-state="up"]::before {
+    background: var(--up);
+}
+.status[data-state="down"]::before {
+    background: var(--down);
+}
+/* In a line of plain text. */
+:is(li, button) .badge {
+    font-size: 12px;
+    vertical-align: 0;
+}

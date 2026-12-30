@@ -1,7 +1,11 @@
 # TradersPost chart demo
 
-A trading chart with live candles, your positions and orders on it, and an order form. Built with the
-[TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own trading app from it.
+**One trading app for every broker TradersPost supports.** A chart with live candles, your positions and orders on it, and an order form. Built
+with React and the [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own
+trading app from it.
+
+**Works with** Tradovate · NinjaTrader · TradeStation · Alpaca · Interactive Brokers · ProjectX · Robinhood · tastytrade · Webull ·
+E\*TRADE · Tradier · Coinbase · Kraken · Binance · OANDA · Public.com · Crypto.com · Bybit · [all of them](https://traderspost.io/connections)
 
 [![CI](https://github.com/TradersPost/traderspost-chart-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/TradersPost/traderspost-chart-demo/actions/workflows/ci.yml)
 
@@ -10,7 +14,7 @@ A trading chart with live candles, your positions and orders on it, and an order
 > **A demo, not trading advice.** It can place real orders if you allow live trading. Try it with a paper account, read the code before you
 > trust it with money, and use it at your own risk.
 
-[Try it](#try-it-in-a-minute) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
+[Try it](#try-it-in-a-minute) · [Your broker](#it-works-with-your-broker) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
 [Make it yours](#make-it-yours) · [The SDK in it](#what-it-shows-of-the-sdk) · [How it works](#how-it-works) ·
 [When something is off](#when-something-is-off)
 
@@ -32,7 +36,34 @@ Then try this:
 1. Choose **Trade**, enter a quantity, a take profit and a stop loss, and review the order. Nothing is sent before you confirm it.
 2. Drag the take profit or stop loss on the chart to another price, or cancel it with its ×.
 3. Search for `AAPL` and choose **Options** to pick a contract by its bid or ask.
-4. Scroll the chart back in time: older candles load as you go.
+4. Choose another account in the menu. The order form then offers what that broker takes.
+5. Scroll the chart back in time: older candles load as you go.
+
+## It works with your broker
+
+You connect your brokers [in TradersPost](https://app.traderspost.io/app/trading/brokers/choose), and all their accounts are in the menu of the
+app. The code is the same for each: there is one API to learn, and no broker to integrate.
+
+<img src="docs/accounts.png" width="420" alt="The account menu: live and paper accounts of several brokers, each with its logo">
+
+The app asks the API what each broker takes, and offers that:
+
+```ts
+const can = await client.brokers.getCapabilities({
+    id: brokerId,
+    assetClass: 'us_equity',
+})
+
+can.supportedOrderTypes // ['market', 'limit', 'stop', …]
+can.bracketOrdersEnabled // Whether an order can have a take profit and a stop loss.
+```
+
+So the order form differs by broker: one has trailing stops, another has options, a third has neither. When a broker shares no market data, the
+chart has that of TradersPost for stocks, crypto and forex. A broker that TradersPost adds later works without a change here:
+it has its first letter for a logo until you put one in [`src/assets/brokers/`](src/assets/brokers), named by the broker's `slug`.
+
+The names and logos of brokers belong to their owners. They only show what TradersPost connects to, and mean no partnership or endorsement. The
+license of this code does not cover them, so check what each owner allows before you use them in an app of your own.
 
 ## Use it with your TradersPost account
 
@@ -43,7 +74,7 @@ npm run dev
 Open http://127.0.0.1:8899 and sign in on TradersPost. There is no key to create and nothing to configure: the app registers itself and never
 sees your password.
 
-![The sign-in screen: a market of candles in 3D, with a trade, its take profit and its stop loss](docs/sign-in.png)
+![The sign-in screen: a market of candles in 3D, with the logos of well-known brokers in a curve above it](docs/sign-in.png)
 
 It asks for as little as it needs, and TradersPost shows you the list before you allow it:
 
@@ -78,7 +109,14 @@ Give the most you want to risk and it works out the quantity. It shows what the 
 ![The option chain of a stock, with bids and asks of calls and puts beside each strike](docs/options.png)
 
 **The account** is below the chart: its value, open profit and buying power, live, and lists of positions, open orders and closed orders, with
-"Close all" and "Cancel all".
+"Close all" and "Cancel all". Click an order to see all of it: its fills, fees, history and the exits that belong to it.
+
+**The ⓘ beside a symbol** says what it is: its live bid and ask, where the price is in its day and its year, when a contract expires, what one step of
+its price is worth, and what you have in it.
+
+| A symbol                                                                                                                                             | An order                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| <img src="docs/symbol.png" width="400" alt="The details of a future: its price, its day and its year, what a move is worth, and the position in it"> | <img src="docs/order.png" width="400" alt="The details of a filled order: its fill, its history, and the take profit and stop loss with it"> |
 
 **It works on a phone** too:
 
@@ -104,18 +142,23 @@ To put it online:
 
 ## Find your way in the code
 
-It is plain TypeScript with [Vite](https://vite.dev), without a framework.
+It is TypeScript with [React](https://react.dev) and [Vite](https://vite.dev). React draws the page (`.tsx`), and everything else is plain
+TypeScript (`.ts`) that knows nothing of it. So you can take `src/traderspost/` and the chart along to Vue, Svelte or no framework at all. The two
+meet in one small hook, [`useStore`](src/ui/use-store.ts).
 
-| Folder                                | What is in it                                                            |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| [`src/traderspost/`](src/traderspost) | All use of the API: sign-in, client, streams, candles, orders, positions |
-| [`src/chart/`](src/chart)             | The chart, where its candles come from, and the price in the header      |
-| [`src/trades/`](src/trades)           | Positions, orders and fills drawn on the chart                           |
-| [`src/desk/`](src/desk)               | The lists, the order form, the option chain and the reviews              |
-| [`src/symbols/`](src/symbols)         | The symbol search                                                        |
-| [`src/welcome/`](src/welcome)         | The 3D scene behind the sign-in                                          |
-| [`mock/`](mock)                       | A stand-in for the API with invented data, for the demo and the tests    |
-| [`test/`](test), [`e2e/`](e2e)        | Unit tests, and tests of the built app in a browser                      |
+| Folder                                 | What is in it                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| [`src/traderspost/`](src/traderspost)  | All use of the API: sign-in, client, streams, candles, orders, positions |
+| [`src/chart/`](src/chart)              | The chart, where its candles come from, and the price in the header      |
+| [`src/trades/`](src/trades)            | Positions, orders and fills drawn on the chart                           |
+| [`src/desk/`](src/desk)                | The lists, their details, the order form, the option chain, the reviews  |
+| [`src/symbols/`](src/symbols)          | The symbol search and the details of a symbol                            |
+| [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart       |
+| [`src/page/`](src/page)                | The page and its header                                                  |
+| [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, broker logos, `useStore`     |
+| [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                                 |
+| [`mock/`](mock)                        | A stand-in for the API with invented data, for the demo and the tests    |
+| [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                      |
 
 | Command            | What it does                                                                       |
 | ------------------ | ---------------------------------------------------------------------------------- |
@@ -170,6 +213,7 @@ The app has the rest, which a real one needs:
 | Keep up after a lost connection         | `resync()`                                          | [`live.ts`](src/traderspost/live.ts), [`book.ts`](src/traderspost/book.ts) |
 | History, a page at a time               | `bars.list`                                         | [`bars.ts`](src/traderspost/bars.ts)                                       |
 | What each broker takes                  | `brokers.getCapabilities`                           | [`capabilities.ts`](src/traderspost/capabilities.ts)                       |
+| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | [`details.ts`](src/symbols/details.ts)                                     |
 | Option chains                           | `options.listExpirations`, `options.listStrikes`    | [`chain.ts`](src/desk/chain.ts)                                            |
 | Errors a person can act on              | `ApiError`, `ValidationError`                       | [`errors.ts`](src/traderspost/errors.ts)                                   |
 
@@ -182,13 +226,19 @@ TradersPost only. If your app needs more than that, keep the tokens on a server.
 **Orders** are previewed, confirmed by the person and sent once. They are never sent again by themselves: after a failure that may have reached
 the broker, the app says to check first.
 
-**Positions and orders** are read once and then kept by the stream. They are read again only after the stream was away or skipped a change.
+**Positions and orders** are read once and then kept by the stream. They are read again after the stream was away or skipped a change, and
+positions also when it told only a part of what changed.
 
-**Balances** are in no stream. They are read once, move with the prices of the open positions, and are read again after an order or position
-changed.
+**Prices** come from the stream: those of the option chain, and those that profit and loss are worked out from in the app.
 
-**Market data** is that of the account's broker. When it has none or does not answer, the chart shows that of TradersPost, and always says whose
-it is. Only when a broker has history but no live candles, the newest are read every 5 seconds.
+**Balances** are in no stream, on purpose: the app moves them with the prices of the open positions. They are read once, and again after an
+order or position changed.
+
+**Market data** is that of the account's broker. When it has none or does not answer, the chart shows that of TradersPost, and always says
+whose it is. TradersPost has candles of stocks, crypto and forex, and none of futures yet: a chart of a future needs an account at a broker
+that shares them, as TradeStation does. The live quotes of TradersPost do have futures and options:
+they price the positions and the option chain of an account whose broker streams none, as Tradovate. The demo with invented accounts has them all. Only when a broker has history but no live candles,
+the newest are read every 5 seconds.
 
 ## Good to know
 
@@ -203,7 +253,7 @@ it is. Only when a broker has history but no live candles, the newest are read e
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `Port 8899 is already in use`                | `npm run dev` and `npm run demo` use the same port. Stop the other one first                    |
 | You have to sign in again in a new tab       | That is on purpose: a sign-in belongs to its tab                                                |
-| "Live in another tab"                        | An account has one live stream at a time. Go back to this tab to take it over                   |
+| "Live in another tab"                        | Your plan limits how many live streams are open. Return to this tab to go on                    |
 | Market data from TradersPost                 | Your broker has none for this symbol, or did not answer                                         |
 | "It is not clear if this went through"       | No answer came back. Look at your orders and positions before you try again                     |
 | "This app may not trade with real money yet" | Real money was not allowed at the sign-in. Choose "Sign in again to allow it" in the order form |

@@ -1,5 +1,6 @@
 import type {
     BarTimeframe,
+    BrokerCapabilities,
     ConnectionAccount,
     Scope,
     TickerAssetClass,
@@ -22,12 +23,15 @@ export interface Account {
     id?: string
     broker: string
     brokerId: string
+    /** The stable name of the broker, which its logo goes by. */
+    brokerSlug: string
     mode: TradingMode
     enabled: boolean
     isLocked: boolean
     /** Whether the person allowed this app to trade in accounts of this mode. */
     canTrade: boolean
     label: string
+    /** What is offered in the search: what the broker trades, and what it has bars of. */
     classes: TickerAssetClass[]
     /** In the order to try them. */
     feeds: [Feed, ...Feed[]]
@@ -51,31 +55,57 @@ export interface Instrument {
     root?: string | undefined
 }
 
+export const isSameInstrument = (
+    one: Pick<Instrument, 'symbol' | 'assetClass'>,
+    other: Pick<Instrument, 'symbol' | 'assetClass'>,
+): boolean => one.symbol === other.symbol && one.assetClass === other.assetClass
+
 export type Timeframe = BarTimeframe
 
 /** What TradersPost has market data of itself, for the brokers that share none. */
 export const OWN_CLASSES: TickerAssetClass[] = ['us_equity', 'crypto', 'forex']
-/** Brokers with bars of the past and no stream to make live ones of. */
-const HISTORY_ONLY = new Set(['publiccom'])
 
 const OWN_FEED: Feed = { name: 'traderspost', label: 'TradersPost' }
+
+/** Is told of the brokers of the customer while their accounts are read. */
+export interface ReadingBrokers {
+    found: (brokers: { slug: string; name: string }[]) => void
+    connected: (slug: string) => void
+}
 
 /** The accounts of the customer, or one with TradersPost's own data for a customer without any. */
 export async function accountsOf(
     stream: LiveStream,
     scopes: Scope[],
+    reading?: ReadingBrokers,
 ): Promise<[Account, ...Account[]]> {
-    const [brokers, rows] = await Promise.all([
-        Array.fromAsync(traderspost.brokers.listAll({ limit: 100 })),
-        Array.fromAsync(traderspost.connectionAccounts.listAll({ limit: 100 })),
-    ])
+    const rows = await Array.fromAsync(
+        traderspost.connectionAccounts.listAll({ limit: 100 }),
+    )
+    const slugs = new Map(
+        rows.map(({ brokerId, brokerSlug }) => [brokerId, brokerSlug]),
+    )
+    reading?.found(
+        [
+            ...new Map(
+                rows.map(({ brokerSlug, broker }) => [brokerSlug, broker]),
+            ),
+        ].map(([slug, name]) => ({ slug, name })),
+    )
+    const brokers = new Map(
+        await Promise.all(
+            [...slugs].map(async ([id, slug]) => {
+                const can = await traderspost.brokers.getCapabilities({ id })
+                reading?.connected(slug)
+
+                return [id, can] as const
+            }),
+        ),
+    )
     const accounts = rows.map(row =>
         accountOf(row, {
-            hasBars:
-                stream.charting.has(row.id) || HISTORY_ONLY.has(row.brokerSlug),
-            traded:
-                brokers.find(({ slug }) => slug === row.brokerSlug)
-                    ?.assetClasses ?? [],
+            can: brokers.get(row.brokerId),
+            isCharting: stream.charting.has(row.id),
             canTrade: scopes.includes(`write:trading:${row.mode}`),
         }),
     )
@@ -89,6 +119,7 @@ export async function accountsOf(
             key: OWN_FEED.name,
             broker: OWN_FEED.label,
             brokerId: '',
+            brokerSlug: OWN_FEED.name,
             mode: 'paper',
             enabled: false,
             isLocked: false,
@@ -106,16 +137,27 @@ function accountOf(
         name,
         broker,
         brokerId,
+        brokerSlug,
         mode,
         enabled,
         entryLocked,
     }: ConnectionAccount,
     {
-        hasBars,
-        traded,
+        can,
+        isCharting,
         canTrade,
-    }: { hasBars: boolean; traded: TickerAssetClass[]; canTrade: boolean },
+    }: {
+        can: BrokerCapabilities | undefined
+        isCharting: boolean
+        canTrade: boolean
+    },
 ): Account {
+    const { assetClasses = [], historicalBarAssetClasses = [] } = can ?? {}
+    // Some brokers have bars of the past, and no stream to make live ones of.
+    const hasBars =
+        isCharting ||
+        (historicalBarAssetClasses.length > 0 &&
+            can?.liveBarAssetClasses.length === 0)
     // Vela routes no provider whose name has a hyphen.
     const key = `account${id.replaceAll('-', '')}`
 
@@ -124,6 +166,7 @@ function accountOf(
         id,
         broker,
         brokerId,
+        brokerSlug,
         mode,
         enabled,
         isLocked: entryLocked,
@@ -131,15 +174,7 @@ function accountOf(
         label: name.toLowerCase().includes(broker.toLowerCase())
             ? name
             : `${name || 'Account'} (${broker})`,
-        classes: hasBars
-            ? [
-                  ...traded,
-                  // The API lists the options of an index, not the index.
-                  ...(traded.includes('index_options')
-                      ? ['index' as const]
-                      : []),
-              ]
-            : traded.filter(one => OWN_CLASSES.includes(one)),
+        classes: [...new Set([...assetClasses, ...historicalBarAssetClasses])],
         feeds: hasBars
             ? [{ name: key, label: broker, account: id }, OWN_FEED]
             : [OWN_FEED],

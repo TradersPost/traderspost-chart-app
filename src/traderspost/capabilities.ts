@@ -49,8 +49,6 @@ function pricesOf(order: Order): EditableField[] {
 
 /** What each broker takes, for each asset class. Read once. */
 export class Capabilities {
-    /** Goes up whenever a broker's are read, as the tables show what they allow. */
-    version = 0
     #reading = new Map<string, Promise<BrokerCapabilities>>()
     #known = new Map<string, BrokerCapabilities>()
     #onKnown: () => void
@@ -74,7 +72,6 @@ export class Capabilities {
             reading.then(
                 can => {
                     this.#known.set(key, can)
-                    this.version++
                     this.#onKnown()
                 },
                 // Asked again the next time.
@@ -85,6 +82,7 @@ export class Capabilities {
         return reading
     }
 
+    /** What is read by now, or null. */
     known(
         { brokerId }: Account,
         assetClass: TickerAssetClass,
@@ -92,22 +90,9 @@ export class Capabilities {
         return this.#known.get(`${brokerId} ${assetClass}`) ?? null
     }
 
-    /** What is known by now, or null: it is then read, and `onKnown` called. */
-    now(
-        account: Account,
-        assetClass: TickerAssetClass,
-    ): BrokerCapabilities | null {
-        const can = this.known(account, assetClass)
-        if (can === null) {
-            this.of(account, assetClass).catch(console.error)
-        }
-
-        return can
-    }
-
     /** The fields of an open order that can be changed. None until the broker's capabilities are read. */
     editable(account: Account, order: Order): EditableField[] {
-        const can = this.now(account, order.assetClass)
+        const can = this.known(account, order.assetClass)
         if (
             can === null ||
             order.id === null ||

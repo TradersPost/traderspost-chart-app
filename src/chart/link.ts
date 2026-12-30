@@ -2,35 +2,40 @@
 import type { TickerAssetClass } from '@traderspost/sdk'
 import { search } from '../symbols/search.ts'
 import type { Account, Instrument } from '../traderspost/accounts.ts'
-import { market, TIMEFRAMES } from './market.ts'
+import { type Chosen, TIMEFRAMES } from './market.ts'
 
 const LAST_CHART = 'last-chart'
 
-/** Puts what the link asks for in `market`, as far as the customer has it. */
+/** What the link asks for, as far as the customer has it. */
 export async function readLink(
     accounts: [Account, ...Account[]],
-): Promise<void> {
+): Promise<Chosen> {
     const asked = new URLSearchParams(
         location.search || (localStorage.getItem(LAST_CHART) ?? ''),
     )
-    market.account =
+    const account =
         accounts.find(({ key }) => key === asked.get('account')) ?? accounts[0]
     const timeframe = asked.get('timeframe') ?? ''
-    if (timeframe in TIMEFRAMES) {
-        market.timeframe = timeframe
+
+    return {
+        account,
+        ticker: await tickerOf(
+            account,
+            asked.get('symbol')?.trim().toUpperCase() ?? '',
+            asked.get('asset-class') as TickerAssetClass | null,
+        ),
+        timeframe: timeframe in TIMEFRAMES ? timeframe : '5',
+        isExtended: asked.get('hours') === 'extended',
     }
-    market.isExtended = asked.get('hours') === 'extended'
-    market.ticker = await tickerOf(
-        asked.get('symbol')?.trim().toUpperCase() ?? '',
-        asked.get('asset-class') as TickerAssetClass | null,
-    )
 }
 
+/** What to chart: what was asked for, or else the first thing the account can show. */
 async function tickerOf(
+    account: Account,
     symbol: string,
     assetClass: TickerAssetClass | null,
 ): Promise<Instrument> {
-    const known = symbol === '' ? [] : await search(symbol)
+    const known = symbol === '' ? [] : await search(symbol, account)
     const exact = known.find(
         row =>
             row.symbol === symbol &&
@@ -42,7 +47,7 @@ async function tickerOf(
     if (symbol !== '' && assetClass !== null) {
         return { symbol, assetClass, about: '' }
     }
-    const first = known[0] ?? (await search(''))[0]
+    const first = known[0] ?? (await search('', account))[0]
     if (first === undefined) {
         throw new Error('This account has no symbols to chart.')
     }
@@ -50,8 +55,12 @@ async function tickerOf(
     return first
 }
 
-export function writeLink(): void {
-    const { account, ticker, timeframe, isExtended } = market
+export function writeLink({
+    account,
+    ticker,
+    timeframe,
+    isExtended,
+}: Chosen): void {
     const link = new URLSearchParams({
         account: account.key,
         symbol: ticker.symbol,

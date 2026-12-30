@@ -16,6 +16,8 @@ import {
     sized,
     withLegs,
 } from './orders.ts'
+import { profitAt } from './profit.ts'
+import { Store } from './store.ts'
 
 /** A broker sends the fills of one order close together: they are looked up at once. */
 const LOOKUP_MS = 400
@@ -34,7 +36,7 @@ const known = (position: HeldPosition): Partial<Position> =>
         Object.entries(position).filter(([, value]) => value !== null),
     )
 
-export class AccountBook {
+export class AccountBook extends Store {
     account!: Account
     ticker!: Instrument
     orders = new Map<string, Order>()
@@ -52,11 +54,11 @@ export class AccountBook {
     #hasGap = false
     #asked = 0
     #lookup: ReturnType<typeof setTimeout> | undefined
-    #listeners = new Set<() => void>()
     /** What the stream changed while a read was on its way, which is newer than what the read brings. */
     #touched = new Set<string>()
 
     constructor(stream: LiveStream) {
+        super()
         this.#stream = stream
         this.balance = new Balance(this, () => this.changed())
     }
@@ -93,16 +95,6 @@ export class AccountBook {
             },
             missed: () => this.load(),
         })
-    }
-
-    onChange(listener: () => void): void {
-        this.#listeners.add(listener)
-    }
-
-    changed(): void {
-        for (const listener of this.#listeners) {
-            listener()
-        }
     }
 
     follow(account: Account, ticker: Instrument): void {
@@ -466,32 +458,10 @@ export class AccountBook {
     /** The open profit at the live price, or what the broker said when that cannot be worked out here. */
     profitOf(position: HeldPosition): number | null {
         return (
-            this.profitAt(position, this.prices.get(position.symbol)) ??
+            profitAt(position, this.prices.get(position.symbol)) ??
             (position.unrealizedPl == null
                 ? null
                 : Number(position.unrealizedPl))
-        )
-    }
-
-    /** What a position makes at a price, or null when that cannot be told. */
-    profitAt(position: HeldPosition, price: number | undefined): number | null {
-        const isConverted =
-            position.assetClass === 'forex' &&
-            !position.symbol.endsWith(position.valueCurrency ?? '?')
-        if (
-            price === undefined ||
-            position.averageEntryPrice == null ||
-            position.pointValue == null ||
-            isConverted
-        ) {
-            return null
-        }
-
-        return (
-            (price - Number(position.averageEntryPrice)) *
-            Number(position.quantity) *
-            Number(position.pointValue) *
-            (position.side === 'short' ? -1 : 1)
         )
     }
 }
