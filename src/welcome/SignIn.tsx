@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import logo from '../assets/traderspost-logo.svg'
 import { type NotSignedIn, signIn } from '../traderspost/signed-in.ts'
+import { BrokerLogo } from '../ui/BrokerLogo.tsx'
+import { BROKERS, BROKERS_PAGE } from '../ui/brokers.ts'
 import { Check } from '../ui/Field.tsx'
-import { BROKERS, BROKERS_PAGE } from './brokers.ts'
 import styles from './SignIn.module.css'
 import { type Scene, showScene } from './scene.ts'
 
@@ -86,8 +87,15 @@ export function SignIn({ reason }: { reason: NotSignedIn | null }) {
             <section className={styles.brokers} aria-labelledby="brokers-title">
                 <h2 id="brokers-title">Trade with the broker you have</h2>
                 <ul>
-                    {BROKERS.map(name => (
-                        <li key={name}>{name}</li>
+                    {Object.entries(BROKERS).map(([slug, name]) => (
+                        <li key={slug}>
+                            <BrokerLogo
+                                slug={slug}
+                                name={name}
+                                className={styles.broker ?? ''}
+                            />
+                            {name}
+                        </li>
                     ))}
                     <li>
                         <a href={BROKERS_PAGE} target="_blank" rel="noreferrer">
@@ -98,7 +106,7 @@ export function SignIn({ reason }: { reason: NotSignedIn | null }) {
             </section>
             <footer>
                 A demo built with the TradersPost SDK. Not trading advice. The
-                names are what it connects to, not partners.{' '}
+                brokers are what it connects to, not partners.{' '}
                 <a
                     href="https://github.com/TradersPost/traderspost-chart-demo"
                     target="_blank"

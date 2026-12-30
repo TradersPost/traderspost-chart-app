@@ -36,12 +36,15 @@ Then try this:
 1. Choose **Trade**, enter a quantity, a take profit and a stop loss, and review the order. Nothing is sent before you confirm it.
 2. Drag the take profit or stop loss on the chart to another price, or cancel it with its ×.
 3. Search for `AAPL` and choose **Options** to pick a contract by its bid or ask.
-4. Scroll the chart back in time: older candles load as you go.
+4. Choose another account in the menu. The order form then offers what that broker takes.
+5. Scroll the chart back in time: older candles load as you go.
 
 ## It works with your broker
 
 You connect your brokers [in TradersPost](https://app.traderspost.io/app/trading/brokers/choose), and all their accounts are in the menu of the
 app. The code is the same for each: there is one API to learn, and no broker to integrate.
+
+<img src="docs/accounts.png" width="420" alt="The account menu: live and paper accounts of several brokers, each with its logo">
 
 The app asks the API what each broker takes, and offers that:
 
@@ -56,9 +59,11 @@ can.bracketOrdersEnabled // Whether an order can have a take profit and a stop l
 ```
 
 So the order form differs by broker: one has trailing stops, another has options, a third has neither. When a broker shares no market data, the
-chart has that of TradersPost for stocks, crypto and forex. A broker that TradersPost adds later works without a change here.
+chart has that of TradersPost for stocks, crypto and forex. A broker that TradersPost adds later works without a change here:
+it has its first letter for a logo until you put one in [`src/assets/brokers/`](src/assets/brokers), named by the broker's `slug`.
 
-The names of brokers belong to their owners. They are here for what TradersPost connects to, and mean no partnership or endorsement.
+The names and logos of brokers belong to their owners. They only show what TradersPost connects to, and mean no partnership or endorsement. The
+license of this code does not cover them, so check what each owner allows before you use them in an app of your own.
 
 ## Use it with your TradersPost account
 
@@ -143,7 +148,7 @@ meet in one small hook, [`useStore`](src/ui/use-store.ts).
 | [`src/symbols/`](src/symbols)          | The symbol search                                                        |
 | [`src/welcome/`](src/welcome)          | The sign-in and the 3D scene behind it                                   |
 | [`src/page/`](src/page)                | The page and its header                                                  |
-| [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, `useStore`                   |
+| [`src/ui/`](src/ui)                    | What the components share: dialogs, fields, broker logos, `useStore`     |
 | [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                                 |
 | [`mock/`](mock)                        | A stand-in for the API with invented data, for the demo and the tests    |
 | [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                      |

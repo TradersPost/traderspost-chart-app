@@ -45,7 +45,7 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 | `src/desk/`        | The table, the order form, the option chain and the confirmations        |
 | `src/symbols/`     | Search                                                                   |
 | `src/welcome/`     | The sign-in, and the 3D scene behind it, which only decorates            |
-| `src/ui/`          | What the components share: dialogs, fields, `useStore`                   |
+| `src/ui/`          | What the components share: dialogs, fields, broker logos, `useStore`     |
 | `src/workspace.ts` | Everything behind the page, put together. No React in it                 |
 | `src/main.tsx`     | Shows the sign-in or the page                                            |
 | `mock/`            | A stand-in for the API with invented data. Not part of the build         |
@@ -68,6 +68,8 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 - Prices and quantities come as text in the API. Keep the text for what is sent, and use numbers only to draw and to estimate.
 - What a broker takes comes from its capabilities (`src/traderspost/capabilities.ts`). Do not write rules for one broker: the app has to work with
   each one TradersPost supports, and with the next.
+- An account is shown with `BrokerLogo` and its name beside it. A logo is a file in `src/assets/brokers/`, named by the slug of its broker, and is a
+  trademark of its owner: do not change its colors or shape, and never say that a broker is a partner.
 - What comes from the API or the person is drawn as text by React, never with `dangerouslySetInnerHTML`.
 - Words on the screen are those of a trader, not of the API.
 - A change of behavior comes with a test. When the app starts to use another endpoint, add it to `mock/server.ts` too.

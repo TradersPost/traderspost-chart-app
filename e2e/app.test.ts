@@ -39,8 +39,10 @@ async function signOut(page: Page): Promise<void> {
     ).toBeVisible()
 }
 
-const choose = (page: Page, account: string) =>
-    page.getByLabel('Account', { exact: true }).selectOption({ label: account })
+async function choose(page: Page, account: string): Promise<void> {
+    await page.getByRole('combobox', { name: 'Account', exact: true }).click()
+    await page.getByRole('option', { name: account }).click()
+}
 
 /** Opens the order form and fills it in. */
 async function order(page: Page, fields: Record<string, string>) {
@@ -93,7 +95,7 @@ test('charts the symbol that is searched', async ({ page }) => {
 
 test('buys, shows the position and closes it', async ({ page }) => {
     await signIn(page)
-    await choose(page, 'Mock Broker Paper')
+    await choose(page, 'TradersPost Paper')
     await order(page, { 'Order type': 'Market', Quantity: '0.5' })
     await confirm(page, /buy/i)
     const position = page.locator('#book-rows tr', { hasText: 'BTC-USD' })
@@ -108,7 +110,7 @@ test('sends nothing without a yes, and cancels what waits', async ({
     page,
 }) => {
     await signIn(page)
-    await choose(page, 'Mock Broker Paper')
+    await choose(page, 'TradersPost Paper')
     const limit = {
         'Order type': 'Limit',
         Quantity: '1',
@@ -132,7 +134,7 @@ test('says what an order can lose and make, and cancels its exits', async ({
     page,
 }) => {
     await signIn(page)
-    await choose(page, 'Mock Broker Paper')
+    await choose(page, 'TradersPost Paper')
     const form = page.getByRole('form', { name: 'Order form' })
     await page.getByRole('button', { name: 'Trade', exact: true }).click()
     await form.getByRole('textbox', { name: 'Quantity' }).fill('0.5')
@@ -162,7 +164,7 @@ test('says what an order can lose and make, and cancels its exits', async ({
 test('orders an option from its chain', async ({ page }) => {
     await signIn(page)
     await page.goto('/?symbol=AAPL&asset-class=us_equity&timeframe=15')
-    await choose(page, 'Mock Broker Paper')
+    await choose(page, 'TradersPost Paper')
     await page.getByRole('button', { name: 'Options' }).click()
     const chain = page.getByRole('dialog', { name: 'AAPL options' })
     await expect(chain.getByRole('radio')).toHaveCount(8)
@@ -186,7 +188,7 @@ test('orders an option from its chain', async ({ page }) => {
 
 test('trades live only when that was allowed', async ({ page }) => {
     await signIn(page)
-    await choose(page, 'Mock Broker Live')
+    await choose(page, 'Coinbase Live')
     await page.getByRole('button', { name: 'Trade', exact: true }).click()
     await expect(
         page.getByRole('button', { name: 'Sign in again to allow it' }),
@@ -194,7 +196,7 @@ test('trades live only when that was allowed', async ({ page }) => {
 
     await signOut(page)
     await signIn(page, { isLive: true })
-    await choose(page, 'Mock Broker Live')
+    await choose(page, 'Coinbase Live')
     await order(page, { 'Order type': 'Market', Quantity: '0.1' })
     await expect(page.getByRole('dialog')).toContainText(
         'This is a live account and uses real money.',

@@ -8,6 +8,15 @@ import {
 import type { AddressInfo } from 'node:net'
 import { MockBroker, type MockOrder, Refused } from './broker.ts'
 import {
+    ALPACA,
+    BROKERS,
+    COINBASE,
+    type MockBrokerInfo,
+    ROBINHOOD,
+    TRADERSPOST,
+    TRADESTATION,
+} from './brokers.ts'
+import {
     barsBefore,
     expirations,
     LISTINGS,
@@ -21,16 +30,6 @@ import { MockOAuth } from './oauth.ts'
 import { MockStreams, type StreamedAccount } from './stream.ts'
 
 const HOST = '127.0.0.1'
-const BROKER = {
-    id: '00000000-0000-4000-8000-000000000001',
-    slug: 'mock',
-    name: 'Mock Broker',
-    modes: ['live', 'paper'],
-    supports_oauth: true,
-    asset_classes: ['us_equity', 'crypto', 'option', 'futures'],
-}
-const ORDER_TYPES = ['market', 'limit', 'stop', 'stop_limit', 'trailing_stop']
-const DURATIONS = ['day', 'gtc', 'ioc', 'fok']
 
 /** What the mock answers when it does not do what is asked. */
 class Problem extends Error {
@@ -66,7 +65,7 @@ export interface MockOptions {
 
 export interface Mock {
     url: string
-    /** The accounts by their mode, to look at and to change what is in them. */
+    /** An account of each mode, to look at and to change what is in it. There are more. */
     accounts: Record<'paper' | 'live', StreamedAccount>
     close: () => Promise<void>
 }
@@ -88,21 +87,30 @@ export async function startMock({
     const url = `http://${HOST}:${(server.address() as AddressInfo).port}`
     const oauth = new MockOAuth(url, tokenLifetime)
     const accounts = {
-        paper: accountOf('paper', '00000000-0000-4000-8000-000000000002'),
-        live: accountOf('live', '00000000-0000-4000-8000-000000000003'),
+        paper: accountOf(TRADERSPOST, 'paper', 1),
+        live: accountOf(COINBASE, 'live', 2),
     }
-    const all = Object.values(accounts)
+    const all = [
+        ...Object.values(accounts),
+        accountOf(ALPACA, 'paper', 3),
+        accountOf(TRADESTATION, 'live', 4),
+        accountOf(ROBINHOOD, 'live', 5),
+    ]
     const streams = new MockStreams(all)
     const api = new Api(all, streams, url)
     server.on('upgrade', (request, socket, head) =>
         streams.upgrade(request, socket, head),
     )
 
-    function accountOf(mode: 'paper' | 'live', id: string): StreamedAccount {
+    function accountOf(
+        info: MockBrokerInfo,
+        mode: 'paper' | 'live',
+        count: number,
+    ): StreamedAccount {
         const account: StreamedAccount = {
-            id,
+            id: `00000000-0000-4000-8000-00000000000${count}`,
             mode,
-            slug: BROKER.slug,
+            slug: info.slug,
             broker: new MockBroker(change => streams.changed(account, change)),
         }
 
@@ -265,8 +273,8 @@ class Api {
         switch (group) {
             case 'brokers':
                 return id === ''
-                    ? page([BROKER])
-                    : capabilitiesOf(call.query.get('asset_class'))
+                    ? page(BROKERS.map(brokerOf))
+                    : capabilitiesOf(id, call.query.get('asset_class') ?? '')
             case 'connection-accounts':
                 return id === ''
                     ? page(this.#accounts.map(connectionOf))
@@ -309,7 +317,7 @@ class Api {
                 mode,
                 broker_slug: slug,
                 platform_broker_slug: slug,
-                name: nameOf(mode),
+                name: nameOf(slug, mode),
                 channels: ['quotes', 'bars', 'orders', 'positions'],
             })),
             limits: {
@@ -604,68 +612,95 @@ function tickersOf(query: URLSearchParams) {
     }))
 }
 
-const nameOf = (mode: string) =>
-    mode === 'live' ? 'Mock Broker Live' : 'Mock Broker Paper'
-const connectionOf = ({ id, mode }: StreamedAccount) => ({
+const infoOf = (wanted: string): MockBrokerInfo => {
+    const info = BROKERS.find(({ id, slug }) => [id, slug].includes(wanted))
+    if (info === undefined) {
+        throw missing()
+    }
+
+    return info
+}
+const nameOf = (slug: string, mode: string) =>
+    `${infoOf(slug).name} ${mode === 'live' ? 'Live' : 'Paper'}`
+
+const brokerOf = ({ id, slug, name, orderTypes }: MockBrokerInfo) => ({
     id,
-    name: nameOf(mode),
+    slug,
+    name,
+    is_prop_firm: false,
+    supports_oauth: true,
+    modes: ['live', 'paper'],
+    powered_by: [],
+    asset_classes: Object.keys(orderTypes),
+})
+
+const connectionOf = ({ id, mode, slug }: StreamedAccount) => ({
+    id,
+    name: nameOf(slug, mode),
     mode,
     enabled: true,
-    broker_account_id: `MOCK-${mode.toUpperCase()}`,
-    display_account_id: `MOCK-${mode.toUpperCase()}`,
+    broker_account_id: `DEMO-${mode.toUpperCase()}`,
+    display_account_id: `DEMO-${mode.toUpperCase()}`,
     entry_locked: false,
     entry_lock_until: null,
     connection_id: id,
-    broker_id: BROKER.id,
-    broker: BROKER.name,
-    broker_slug: BROKER.slug,
-    platform_broker_slug: BROKER.slug,
+    broker_id: infoOf(slug).id,
+    broker: infoOf(slug).name,
+    broker_slug: slug,
+    platform_broker_slug: slug,
 })
 
-const capabilitiesOf = (assetClass: string | null) => ({
-    ...BROKER,
-    supports_shorting: true,
-    supports_fractional: assetClass === 'crypto' || assetClass === null,
-    supports_quotes: true,
-    supports_trailing_stop: true,
-    bracket_orders_enabled: assetClass !== 'option',
-    supported_order_types:
-        assetClass === 'option' ? ['market', 'limit'] : ORDER_TYPES,
-    supported_entry_order_types: ORDER_TYPES,
-    supported_short_order_types: ORDER_TYPES,
-    time_in_forces: DURATIONS,
-    default_time_in_force: 'day',
-    order_classes: ['simple', 'bracket', 'oto'],
-    extended_hours: false,
-    options_support: true,
-    index_options_support: false,
-    futures_support: true,
-    trailing_stop_leg_support: false,
-    supported_modify_fields: [
-        'quantity',
-        'limit_price',
-        'stop_price',
-        'trail_amount',
-        'trail_percent',
-        'time_in_force',
-    ],
-    supported_modify_time_in_forces: DURATIONS,
-    non_modifiable_order_statuses: [],
-    non_modifiable_order_types: [],
-    modify_returns_new_order_id: false,
-    fractional_max_decimals: 6,
-    equity_includes_open_pl: true,
-    netting_asset_classes: [],
-    supported_quote_currencies: [],
-    supported_order_statuses: ['new', 'held', 'filled', 'canceled'],
-    live_quote_asset_classes: BROKER.asset_classes,
-    live_quote_modes: BROKER.modes,
-    delayed_live_quote_modes: [],
-    live_trade_update_modes: BROKER.modes,
-    historical_bar_asset_classes: BROKER.asset_classes,
-    live_bar_asset_classes: BROKER.asset_classes,
-    modes_without_order_fees: [],
-    default_mode: 'paper',
-    requires_mode_choice: true,
-    supports_both_modes: true,
-})
+function capabilitiesOf(brokerId: string, assetClass: string) {
+    const info = infoOf(brokerId)
+    const orderTypes = info.orderTypes[assetClass] ?? []
+    const { modes, asset_classes: classes, ...broker } = brokerOf(info)
+
+    return {
+        ...broker,
+        modes,
+        asset_classes: classes,
+        supports_shorting: true,
+        supports_fractional: assetClass === 'crypto',
+        supports_quotes: true,
+        supports_trailing_stop: orderTypes.includes('trailing_stop'),
+        bracket_orders_enabled: info.brackets.includes(assetClass),
+        supported_order_types: orderTypes,
+        supported_entry_order_types: orderTypes,
+        supported_short_order_types: orderTypes,
+        time_in_forces: info.durations,
+        default_time_in_force: info.durations[0],
+        order_classes: ['simple', 'bracket', 'oto'],
+        extended_hours: false,
+        options_support: 'option' in info.orderTypes,
+        index_options_support: false,
+        futures_support: 'futures' in info.orderTypes,
+        trailing_stop_leg_support: false,
+        supported_modify_fields: [
+            'quantity',
+            'limit_price',
+            'stop_price',
+            'trail_amount',
+            'trail_percent',
+            'time_in_force',
+        ],
+        supported_modify_time_in_forces: info.durations,
+        non_modifiable_order_statuses: [],
+        non_modifiable_order_types: [],
+        modify_returns_new_order_id: false,
+        fractional_max_decimals: 6,
+        equity_includes_open_pl: true,
+        netting_asset_classes: [],
+        supported_quote_currencies: [],
+        supported_order_statuses: ['new', 'held', 'filled', 'canceled'],
+        live_quote_asset_classes: classes,
+        live_quote_modes: modes,
+        delayed_live_quote_modes: [],
+        live_trade_update_modes: modes,
+        historical_bar_asset_classes: classes,
+        live_bar_asset_classes: classes,
+        modes_without_order_fees: [],
+        default_mode: 'paper',
+        requires_mode_choice: true,
+        supports_both_modes: true,
+    }
+}

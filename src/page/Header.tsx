@@ -11,12 +11,12 @@ import { TIMEFRAMES } from '../chart/market.ts'
 import { statusText } from '../chart/status.ts'
 import { SymbolPicker } from '../symbols/SymbolPicker.tsx'
 import { CLASS_NAMES } from '../symbols/search.ts'
-import type { Account } from '../traderspost/accounts.ts'
 import { signOut } from '../traderspost/signed-in.ts'
+import { CONNECT_PAGE } from '../ui/brokers.ts'
 import { Check } from '../ui/Field.tsx'
 import { useStore } from '../ui/use-store.ts'
-import { CONNECT_PAGE } from '../welcome/brokers.ts'
 import type { Workspace } from '../workspace.ts'
+import { AccountMenu } from './AccountMenu.tsx'
 import styles from './Header.module.css'
 
 export const Brand = () => (
@@ -69,7 +69,7 @@ export function Header({
                 </div>
                 <div className={styles.whose}>
                     {hasAccount ? (
-                        <AccountPicker
+                        <AccountMenu
                             accounts={accounts}
                             chosen={account}
                             onChoose={one => workspace.choose({ account: one })}
@@ -181,55 +181,6 @@ function Price({ workspace: { quote } }: { workspace: Workspace }) {
                 <span data-way={text.way}>{text.change}</span>
             </div>
         )
-    )
-}
-
-const MODES = [
-    ['live', 'Live accounts'],
-    ['paper', 'Paper accounts'],
-] as const
-
-function AccountPicker({
-    accounts,
-    chosen,
-    onChoose,
-}: {
-    accounts: Account[]
-    chosen: Account
-    onChoose: (account: Account) => void
-}) {
-    return (
-        <div className={styles.account}>
-            <label htmlFor="account" className="hint">
-                Account
-            </label>
-            <select
-                id="account"
-                value={chosen.key}
-                onChange={({ target }) =>
-                    onChoose(
-                        accounts.find(({ key }) => key === target.value) ??
-                            chosen,
-                    )
-                }
-            >
-                {MODES.map(([mode, title]) => {
-                    const own = accounts.filter(one => one.mode === mode)
-
-                    return (
-                        own.length > 0 && (
-                            <optgroup key={mode} label={title}>
-                                {own.map(({ key, label }) => (
-                                    <option key={key} value={key}>
-                                        {label}
-                                    </option>
-                                ))}
-                            </optgroup>
-                        )
-                    )
-                })}
-            </select>
-        </div>
     )
 }
 

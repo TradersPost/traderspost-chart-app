@@ -40,9 +40,6 @@
 .connect {
     color: var(--accent);
 }
-.account select {
-    max-width: 100%;
-}
 .trade[aria-expanded="false"] {
     color: #06121b;
     font-weight: 700;
@@ -120,13 +117,6 @@
         line-height: 1.25;
     }
     .whose {
-        width: 100%;
-    }
-    .account {
-        flex: 1;
-        min-width: 0;
-    }
-    .account select {
         width: 100%;
     }
     .timeframes {

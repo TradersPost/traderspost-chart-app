@@ -173,22 +173,30 @@
 .brokers ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 26px;
-    max-width: 1000px;
+    gap: 12px 26px;
+    max-width: 1010px;
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 17px;
+    font-size: 15px;
     font-weight: 600;
     white-space: nowrap;
+    /* The lines of the scene end here, and do not cross the names. */
+    background: var(--page);
 }
 .page footer {
     color: var(--muted);
     font-size: 13px;
 }
-/* The lines of the scene end at a name, and do not cross it. */
+.broker {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+}
 .brokers li {
-    background: var(--page);
+    display: flex;
+    gap: 9px;
+    align-items: center;
 }
 .page :is(footer, .brokers) a {
     color: var(--accent);
@@ -223,8 +231,8 @@
         padding: 26dvh 0 24px;
     }
     .brokers ul {
-        gap: 4px 16px;
-        font-size: 15px;
+        gap: 12px 18px;
+        font-size: 14px;
     }
 }
 @media (max-width: 1200px) {
