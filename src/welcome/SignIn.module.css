@@ -84,6 +84,7 @@
     }
 }
 .page .logo {
+    width: clamp(250px, 23vw, 340px);
     height: auto;
 }
 .form {

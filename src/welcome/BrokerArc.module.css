@@ -83,7 +83,7 @@
 @media (max-width: 800px) {
     .place {
         --near: var(--phone-near);
-        --y: calc(78px - 14px * sin(var(--near) * 180deg));
+        --y: calc(88px - 14px * sin(var(--near) * 180deg));
         left: calc(6vw + var(--phone-x) * 1vw);
         width: calc(var(--phone-size) * 1vw);
         margin-left: calc(var(--phone-size) * -0.5vw);
