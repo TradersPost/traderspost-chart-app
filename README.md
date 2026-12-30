@@ -2,8 +2,9 @@
 
 **One trading app for every broker TradersPost supports.** A chart with live candles, your positions and orders on it, and an order form. Built
 with React, the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit) and the
-[TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk), and made to be forked: start your own
-trading app from it.
+[TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk).
+
+**Made to be changed by you and your AI coding agent:** take it as the start of [your own app](#build-your-own-app-from-it).
 
 **Works with** Tradovate · NinjaTrader · TradeStation · Alpaca · Interactive Brokers · ProjectX · Robinhood · tastytrade · Webull ·
 E\*TRADE · Tradier · Coinbase · Kraken · Binance · OANDA · Public.com · Crypto.com · Bybit · [all of them](https://traderspost.io/connections)
@@ -15,9 +16,31 @@ E\*TRADE · Tradier · Coinbase · Kraken · Binance · OANDA · Public.com · C
 > **A demo, not trading advice.** It can place real orders if you allow live trading. Try it with a paper account, read the code before you
 > trust it with money, and use it at your own risk.
 
-[Try it](#try-it-in-a-minute) · [Your broker](#it-works-with-your-broker) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
+[Build your own](#build-your-own-app-from-it) · [Try it](#try-it-in-a-minute) · [Your broker](#it-works-with-your-broker) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
 [Make it yours](#make-it-yours) · [The SDK in it](#what-it-shows-of-the-sdk) · [How it works](#how-it-works) ·
 [When something is off](#when-something-is-off)
+
+## Build your own app from it
+
+**This repository is a starting point for you and an AI coding agent,** such as [Claude Code](https://claude.com/claude-code), [Codex](https://openai.com/codex) or [Cursor](https://cursor.com). You say what
+your app should do, and the agent changes the code. The parts that are hard to get right are here already: the sign-in, live prices and positions, orders that are confirmed and sent once.
+
+1. **Get the code** and run it with invented accounts, as [below](#try-it-in-a-minute).
+2. **Open the folder in your agent** and tell it what you want to make:
+
+    ```text
+    Read README.md and AGENTS.md first. I want to turn this demo into my own app:
+    a trading app for my futures accounts, with a watchlist on the left and my daily profit at the top.
+
+    Ask me what you need to know, and show me a short plan before you change anything.
+    Try it out with the invented accounts of `npm run demo`, never with a live account.
+    When it works, run `npm run check` and `npm run test:e2e`, and show me how it looks.
+    ```
+
+3. **Look at it, and ask for the next change.** There are more ideas under [Make it yours](#make-it-yours).
+
+[AGENTS.md](AGENTS.md) is written for the agent: where things are, how to test a change, and what must never break, such as sending an order twice.
+Most agents read it by themselves. Before you trade real money with what you made, have the code that sends orders reviewed, and try it with a paper account.
 
 ## Try it in a minute
 
@@ -127,8 +150,7 @@ its price is worth, and what you have in it.
 
 ## Make it yours
 
-Fork it, run `npm run demo`, and change it. [AGENTS.md](AGENTS.md) tells AI coding tools such as Claude Code, Codex and Cursor how the
-app works and what must not break, such as sending an order twice. Some ideas to ask for:
+Some ideas to ask your agent for:
 
 - "Add a watchlist beside the chart with live prices."
 - "Show today's closed trades and their total profit."
@@ -148,17 +170,15 @@ TypeScript (`.ts`) that knows nothing of it. The parts
 that every trading app needs are not here but in the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), which works with Vue,
 Svelte or no framework too: `@traderspost/accounts` keeps the positions, orders and balances, `@traderspost/chart` draws the chart with them,
 `@traderspost/orders` has the rules of the order form and sends an order once, `@traderspost/sign-in` signs people in, and `@traderspost/mock` is the
-pretend API of the demo and the tests. `@traderspost/react` has what they look like in React: the menu of accounts, the symbol search, broker logos,
-dialogs, and `useStore`, the one small hook where React and the rest meet.
+pretend API of the demo and the tests. `@traderspost/react` has what they look like in React: the order form, the option chain, the tables, the dialogs,
+the menu of accounts, the symbol search, and `useStore`, the one small hook where React and the rest meet.
 
 | Folder                                 | What is in it                                                      |
 | -------------------------------------- | ------------------------------------------------------------------ |
 | [`src/traderspost/`](src/traderspost)  | The sign-in and the client of the API                              |
-| [`src/desk/`](src/desk)                | The lists, their details, the order form, the option chain         |
-| [`src/symbols/`](src/symbols)          | The details of a symbol                                            |
+| [`src/desk/`](src/desk)                | The table below the chart, and the order form beside it            |
 | [`src/welcome/`](src/welcome)          | The sign-in, the 3D scene behind it, and the flight into the chart |
 | [`src/page/`](src/page)                | The page and its header                                            |
-| [`src/ui/`](src/ui)                    | What the components share: fields and small buttons                |
 | [`src/workspace.ts`](src/workspace.ts) | Everything behind the page, put together                           |
 | [`mock/`](mock)                        | Runs the app on invented accounts, with `@traderspost/mock`        |
 | [`test/`](test), [`e2e/`](e2e)         | Unit tests, and tests of the built app in a browser                |
@@ -216,8 +236,8 @@ The app has the rest, which a real one needs:
 | Keep up after a lost connection         | `resync()`                                          | `@traderspost/accounts`                  |
 | History, a page at a time               | `bars.list`                                         | `@traderspost/accounts`                  |
 | What each broker takes                  | `brokers.getCapabilities`                           | `@traderspost/accounts`                  |
-| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | [`details.ts`](src/symbols/details.ts)   |
-| Option chains                           | `options.listExpirations`, `options.listStrikes`    | [`chain.ts`](src/desk/chain.ts)          |
+| What a symbol is                        | `tickers.list`, `bars.list`, `stream.quotes`        | `@traderspost/chart`                     |
+| Option chains                           | `options.listExpirations`, `options.listStrikes`    | `@traderspost/accounts`                  |
 | Errors a person can act on              | `ApiError`, `ValidationError`                       | `@traderspost/accounts`                  |
 
 ## How it works

@@ -2,8 +2,12 @@ import { CLASS_NAMES } from '@traderspost/accounts/text'
 import { TIMEFRAMES } from '@traderspost/chart'
 import {
     AccountMenu,
+    Button,
+    Check,
     CONNECT_PAGE,
+    InfoButton,
     Pending,
+    Segments,
     StatusLight,
     SymbolPicker,
     useStore,
@@ -12,8 +16,6 @@ import { useChartStatus } from '@traderspost/react/chart'
 import { type Ref, useState } from 'react'
 import { symbols } from '../traderspost/client.ts'
 import { signIn } from '../traderspost/sign-in.ts'
-import { Check } from '../ui/Field.tsx'
-import { InfoButton } from '../ui/InfoButton.tsx'
 import type { Workspace } from '../workspace.ts'
 import { Brand } from './Brand.tsx'
 import styles from './Header.module.css'
@@ -58,13 +60,13 @@ export function Header({
                     </div>
                 ) : (
                     // The chart is that of the stock: only the hidden form says what would be traded.
-                    <button
-                        type="button"
-                        className={`tp-link ${styles.picked}`}
+                    <Button
+                        look="link"
+                        className={styles.picked ?? ''}
                         onClick={() => ticket.toggle(true)}
                     >
                         Option: {ticket.instrument.about}
-                    </button>
+                    </Button>
                 )}
                 <div className={styles.whose}>
                     {hasAccount ? (
@@ -84,55 +86,40 @@ export function Header({
                         </a>
                     )}
                     {ticket.hasOptions && (
-                        <button
-                            type="button"
+                        <Button
                             id="options"
                             aria-haspopup="dialog"
                             onClick={() => desk.openChain()}
                         >
                             Options
-                        </button>
+                        </Button>
                     )}
                     {hasAccount && (
-                        <button
-                            type="button"
+                        <Button
                             id="trade"
                             ref={tradeButton}
-                            className={styles.trade}
+                            look={ticket.isOpen ? 'plain' : 'main'}
                             aria-controls="ticket"
                             aria-expanded={ticket.isOpen}
                             onClick={() => ticket.toggle()}
                         >
                             Trade
-                        </button>
+                        </Button>
                     )}
-                    <button
-                        type="button"
-                        className="tp-link"
-                        onClick={() => signIn.end()}
-                    >
+                    <Button look="link" onClick={() => signIn.end()}>
                         Sign out
-                    </button>
+                    </Button>
                 </div>
             </div>
             <div className={styles.row}>
-                <fieldset className={styles.timeframes}>
-                    <legend className="tp-hint">Timeframe</legend>
-                    {Object.entries(TIMEFRAMES).map(([value, label]) => (
-                        <label key={value}>
-                            <input
-                                type="radio"
-                                name="timeframe"
-                                value={value}
-                                checked={value === timeframe}
-                                onChange={() =>
-                                    workspace.choose({ timeframe: value })
-                                }
-                            />
-                            {label}
-                        </label>
-                    ))}
-                </fieldset>
+                <Segments
+                    label="Timeframe"
+                    name="timeframe"
+                    className={styles.timeframes ?? ''}
+                    value={timeframe}
+                    options={Object.entries(TIMEFRAMES)}
+                    onChoose={value => workspace.choose({ timeframe: value })}
+                />
                 {ticker.assetClass === 'us_equity' && (
                     <Check
                         label="Extended hours"
@@ -156,14 +143,13 @@ export function Header({
                     <span className="wide">Market data from </span>
                     {market.feed.label}{' '}
                     {market.isAway && (
-                        <button
-                            type="button"
-                            className="tp-link"
+                        <Button
+                            look="link"
                             title={market.reason}
                             onClick={() => chart.retry()}
                         >
                             Try {account.broker} again
-                        </button>
+                        </Button>
                     )}
                 </div>
                 <ChartLight workspace={workspace} />

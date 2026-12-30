@@ -1,12 +1,12 @@
 import {
     BrokerArc,
+    Check,
     Logo,
     type NotSignedIn,
     useSignIn,
 } from '@traderspost/react'
 import { useEffect, useRef, useState } from 'react'
 import { goToSignIn } from '../traderspost/sign-in.ts'
-import { Check } from '../ui/Field.tsx'
 import styles from './SignIn.module.css'
 import { type Scene, showScene } from './scene.ts'
 

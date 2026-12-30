@@ -1,14 +1,14 @@
-import { useStore } from '@traderspost/react'
-import { ChartStage } from '@traderspost/react/chart'
-import { ReviewDialog } from '@traderspost/react/orders'
+import { Button, ChainDialog, useStore } from '@traderspost/react'
+import { ChartStage, SymbolDialog } from '@traderspost/react/chart'
+import {
+    ActionMenu,
+    OrderDialog,
+    OrderEditor,
+    ReviewDialog,
+} from '@traderspost/react/orders'
 import { useEffect, useRef } from 'react'
-import { ActionMenu } from '../desk/ActionMenu.tsx'
 import { BookPanel } from '../desk/BookPanel.tsx'
-import { ChainDialog } from '../desk/ChainDialog.tsx'
 import type { Desk } from '../desk/desk.ts'
-import { OrderDialog } from '../desk/OrderDialog.tsx'
-import { OrderEditor } from '../desk/OrderEditor.tsx'
-import { SymbolDialog } from '../desk/SymbolDialog.tsx'
 import { TicketForm } from '../desk/TicketForm.tsx'
 import { goToSignIn } from '../traderspost/sign-in.ts'
 import type { Arrival } from '../welcome/arrival.ts'
@@ -74,7 +74,11 @@ export function TradingPage({
 
 /** What is open over the page. */
 function Dialogs({ desk, workspace }: { desk: Desk; workspace: Workspace }) {
+    const { ticket, book, trader, capabilities } = desk
+    const { market, quote } = workspace.chart
     useStore(desk)
+    // The option chain shows the price of what is charted.
+    useStore(quote, 50)
     const { editing, chain, menu, order, symbol } = desk
 
     return (
@@ -83,34 +87,79 @@ function Dialogs({ desk, workspace }: { desk: Desk; workspace: Workspace }) {
                 <ActionMenu menu={menu} onClose={() => desk.closeMenu()} />
             )}
             {order !== null && (
-                <OrderDialog key={order.id} order={order} desk={desk} />
+                <OrderDialog
+                    key={order.id}
+                    order={order}
+                    book={book}
+                    trader={trader}
+                    capabilities={capabilities}
+                    onOrder={one => desk.showOrder(one)}
+                    onSymbol={one => desk.showSymbol(one)}
+                    onEdit={one => desk.edit(one)}
+                    onClose={() => desk.closeDetails()}
+                />
             )}
             {symbol !== null && (
                 <SymbolDialog
                     key={symbol.symbol}
                     details={symbol}
-                    desk={desk}
-                    onChart={ticker => workspace.choose({ ticker })}
-                />
+                    book={book}
+                    nameOf={one => desk.nameOf(one)}
+                    onOrder={one => desk.showOrder(one)}
+                    onClose={() => desk.closeDetails()}
+                >
+                    {!symbol.isCharted ? (
+                        <Button
+                            look="main"
+                            size="large"
+                            className={styles.wide ?? ''}
+                            onClick={() => {
+                                desk.closeDetails()
+                                workspace.choose({
+                                    ticker: {
+                                        symbol: symbol.symbol,
+                                        assetClass: symbol.assetClass,
+                                        about: symbol.ticker?.description ?? '',
+                                    },
+                                })
+                            }}
+                        >
+                            Show the chart
+                        </Button>
+                    ) : (
+                        market.account.canTrade &&
+                        !ticket.isOpen && (
+                            <Button
+                                look="main"
+                                size="large"
+                                className={styles.wide ?? ''}
+                                onClick={() => {
+                                    desk.closeDetails()
+                                    ticket.toggle(true)
+                                }}
+                            >
+                                Trade {symbol.symbol}
+                            </Button>
+                        )
+                    )}
+                </SymbolDialog>
             )}
             {editing !== null && (
                 <OrderEditor
                     order={editing}
-                    desk={desk}
-                    onChange={change => {
-                        desk.edit(null)
-                        desk.trader.modify(editing, change)
-                    }}
+                    book={book}
+                    trader={trader}
+                    capabilities={capabilities}
                     onClose={() => desk.edit(null)}
                 />
             )}
             {chain !== null && (
                 <ChainDialog
                     chain={chain}
-                    quote={workspace.chart.quote}
+                    price={quote.price}
                     onPick={(contract, side, price) => {
                         desk.closeChain()
-                        desk.ticket.pick(contract, side, price)
+                        ticket.pick(contract, side, price)
                     }}
                     onClose={() => desk.closeChain()}
                 />
