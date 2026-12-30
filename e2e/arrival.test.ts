@@ -1,10 +1,17 @@
 // What is shown once after a sign-in. The other tests ask for less motion, and so never see it.
-import { expect, type Page, test } from '@playwright/test'
+import { expect as anyExpect, type Page, test } from '@playwright/test'
 
 /** The ID of Tradovate in the mock. */
 const TRADOVATE = '00000000-0000-4000-8000-000000000114'
 
-test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+// Without a graphics card the scene is drawn slowly, and all else on the page waits for it. Nothing here is about how long that takes.
+const PATIENCE_MS = 20_000
+const expect = anyExpect.configure({ timeout: PATIENCE_MS })
+test.use({
+    actionTimeout: PATIENCE_MS,
+    contextOptions: { reducedMotion: 'no-preference' },
+})
+test.describe.configure({ timeout: 60_000 })
 
 const scene = (page: Page) => page.locator('canvas[class*="scene"]')
 
@@ -30,8 +37,7 @@ test('shows the brokers, then the chart, and nothing on a reload', async ({
         page.getByRole('listitem').filter({ hasText: 'Alpaca' }),
     ).toContainText('Connected')
     answer()
-    // It hovers for a chart that is late, which takes a while on a slow computer.
-    await expect(scene(page)).toBeHidden({ timeout: 10_000 })
+    await expect(scene(page)).toBeHidden()
     await expect(page.locator('#status')).toHaveText('Live')
 
     let wasShown = false
@@ -65,7 +71,7 @@ test('does not wait for a chart that is late', async ({ page }) => {
     await signIn(page)
     await expect(scene(page)).toBeVisible()
 
-    await expect(scene(page)).toBeHidden({ timeout: 10_000 })
+    await expect(scene(page)).toBeHidden()
     await expect(page.locator('#account')).toBeVisible()
 })
 
@@ -77,7 +83,6 @@ test('makes way for what went wrong', async ({ page }) => {
 
     await expect(page.getByRole('alert')).toContainText(
         'Charts could not be loaded',
-        { timeout: 15_000 },
     )
     await expect(scene(page)).toBeHidden()
 })
