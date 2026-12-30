@@ -23,8 +23,6 @@ export interface Account {
     id?: string
     broker: string
     brokerId: string
-    /** The stable name of the broker, which its logo goes by. */
-    brokerSlug: string
     mode: TradingMode
     enabled: boolean
     isLocked: boolean
@@ -119,7 +117,6 @@ export async function accountsOf(
             key: OWN_FEED.name,
             broker: OWN_FEED.label,
             brokerId: '',
-            brokerSlug: OWN_FEED.name,
             mode: 'paper',
             enabled: false,
             isLocked: false,
@@ -137,7 +134,6 @@ function accountOf(
         name,
         broker,
         brokerId,
-        brokerSlug,
         mode,
         enabled,
         entryLocked,
@@ -166,7 +162,6 @@ function accountOf(
         id,
         broker,
         brokerId,
-        brokerSlug,
         mode,
         enabled,
         isLocked: entryLocked,

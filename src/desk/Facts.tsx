@@ -1,3 +1,4 @@
+import { Pending } from '../ui/Pending.tsx'
 import type { Detail, Figure } from './confirmation.ts'
 import styles from './Facts.module.css'
 
@@ -5,13 +6,15 @@ import styles from './Facts.module.css'
 export const Figures = ({ figures }: { figures: Figure[] }) =>
     figures.length > 0 && (
         <dl className={styles.figures}>
-            {figures.map(({ name, value, note, way }) => (
+            {figures.map(({ name, value, note = '', way }) => (
                 <div key={name}>
                     <dt>{name}</dt>
-                    <dd data-way={note ? '' : way}>{value}</dd>
-                    {note && (
+                    <dd data-way={note === '' ? way : ''}>
+                        {value ?? <Pending width="6ch" />}
+                    </dd>
+                    {note !== '' && (
                         <dd className={styles.note} data-way={way}>
-                            {note}
+                            {note ?? <Pending />}
                         </dd>
                     )}
                 </div>
@@ -28,7 +31,7 @@ export const Details = ({ details }: { details: Detail[] }) =>
                     <dt>{name}</dt>
                     <dd>
                         {before === undefined ? (
-                            value
+                            (value ?? <Pending width="7ch" />)
                         ) : (
                             <>
                                 <s>{before}</s>

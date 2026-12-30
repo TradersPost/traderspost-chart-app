@@ -68,11 +68,13 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
 - Prices and quantities come as text in the API. Keep the text for what is sent, and use numbers only to draw and to estimate.
 - What a broker takes comes from its capabilities (`src/traderspost/capabilities.ts`). Do not write rules for one broker: the app has to work with
   each one TradersPost supports, and with the next.
-- An account is shown with `BrokerLogo` and its name beside it. A logo is a file in `src/assets/brokers/`, named by the slug of its broker, and is a
-  trademark of its owner: do not change its colors or shape, and never say that a broker is a partner. Its `viewBox` is a square with the
-  logo in the middle and at least 12% free on each side, or more when it reaches into the corners, so that all look equally large.
+- An account is shown with `BrokerLogo` and its name beside it. Its logo comes from TradersPost, by the
+  broker's name (`src/ui/brokers.ts`), and is a trademark of its owner: do not change its colors or shape, and never say that a broker is a
+  partner.
 - What comes from the API or the person is drawn as text by React, never with `dangerouslySetInnerHTML`.
 - Words on the screen are those of a trader, not of the API.
+- What waits for the API is as large before the answer as after it, with `Pending` (`src/ui/Pending.tsx`) where a value will be. A value that turns
+  out not to be known is a dash, so that nothing on the screen moves.
 - A change of behavior comes with a test. When the app starts to use another endpoint, add it to `mock/server.ts` too.
 
 ## Where to look things up

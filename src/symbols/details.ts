@@ -9,11 +9,11 @@ import {
     OWN_CLASSES,
 } from '../traderspost/accounts.ts'
 import { barOf, barsOf, type ChartBar } from '../traderspost/bars.ts'
-import { traderspost } from '../traderspost/client.ts'
 import type { LiveStream } from '../traderspost/live.ts'
 import { priceIn } from '../traderspost/quotes.ts'
 import { Store } from '../traderspost/store.ts'
 import { optionOf } from './search.ts'
+import { listedAs } from './ticker.ts'
 
 const YEAR_MS = 365 * 86_400_000
 /** One for each day of a year and the day before it, for a market that never closes. */
@@ -43,14 +43,16 @@ export class SymbolDetails extends Store {
     readonly account: Account
     /** Whether its chart is the one on the page. */
     readonly isCharted: boolean
+    /** What the page calls it already. */
+    readonly about: string
     /** Null until it is read, and for what TradersPost does not list, as an option. */
     ticker: Ticker | null = null
     /** Each day of the last year, the newest last. */
     days: ChartBar[] = []
     /** Where the days are from. */
     source = ''
-    /** Whether the days are still on their way. */
-    isLoading = true
+    #isReading = true
+    #isNaming = true
     quote: Partial<Quote> = {}
     #quotedAt: number | undefined
     #stream: LiveStream
@@ -66,11 +68,12 @@ export class SymbolDetails extends Store {
         this.symbol = symbol
         this.assetClass = assetClass
         this.isCharted = isSameInstrument(ticker, { symbol, assetClass })
+        this.about = this.isCharted ? ticker.about : ''
     }
 
     /** Reads it, and gives how to stop its prices. */
     open(): () => void {
-        this.#readTicker().catch(console.error)
+        this.#readTicker()
         this.#readDays()
 
         return this.#stream.quotes(this.account.id, [this.symbol], quote => {
@@ -82,6 +85,16 @@ export class SymbolDetails extends Store {
             this.#quotedAt = quote.quotedAt?.getTime() ?? Date.now()
             this.changed()
         })
+    }
+
+    /** Whether some of it is still on its way. */
+    get isLoading(): boolean {
+        return this.#isNaming || this.#isReading
+    }
+
+    /** An option has no candles, and so no days. */
+    get hasDays(): boolean {
+        return !['option', 'index_options'].includes(this.assetClass)
     }
 
     /** The price now, or the newest close while there is no quote. */
@@ -130,28 +143,24 @@ export class SymbolDetails extends Store {
     }
 
     async #readTicker(): Promise<void> {
-        const { symbol, assetClass } = this
-        if (optionOf(symbol) !== null || assetClass === 'index') {
-            return
+        try {
+            this.ticker = await listedAs(this)
+        } catch (error) {
+            console.error(error)
         }
-        const { data } = await traderspost.tickers.list({
-            query: symbol,
-            assetClass,
-            includeContracts: assetClass === 'futures',
-            limit: 20,
-        })
-        this.ticker =
-            data.find(({ name }) => name === symbol) ??
-            data.find(
-                ({ currentContract }) => currentContract?.name === symbol,
-            ) ??
-            null
+        this.#isNaming = false
         this.changed()
     }
 
     /** From the account's broker, or from TradersPost when that has none. */
     async #readDays(): Promise<void> {
         const { symbol, assetClass } = this
+        if (!this.hasDays) {
+            this.#isReading = false
+            this.changed()
+
+            return
+        }
         const [first, ...others] = this.account.feeds
         // As for the chart, TradersPost takes the place of a broker only with what it has.
         const feeds = OWN_CLASSES.includes(assetClass)
@@ -174,7 +183,7 @@ export class SymbolDetails extends Store {
                 console.warn(error)
             }
         }
-        this.isLoading = false
+        this.#isReading = false
         this.changed()
     }
 }

@@ -6,6 +6,10 @@
     padding: 10px 16px;
     border-bottom: 1px solid var(--line);
 }
+/* As high while the page connects as with the symbol in it. */
+.row:first-child {
+    min-height: 59px;
+}
 .brand {
     display: flex;
     margin-right: 4px;
@@ -30,6 +34,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--muted);
+}
+.picked {
+    text-align: left;
 }
 .whose {
     display: flex;
@@ -116,6 +123,7 @@
         margin-left: auto;
         line-height: 1.25;
     }
+    .picked,
     .whose {
         width: 100%;
     }

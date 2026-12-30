@@ -1,6 +1,6 @@
 // An invented broker with one account: it takes orders, fills them at the invented prices and tells of every change. No order leaves this file.
 import { randomUUID } from 'node:crypto'
-import { listingOf, priceAt } from './market.ts'
+import { type Listing, listingOf, priceAt } from './market.ts'
 
 export interface MockOrder {
     id: string | null
@@ -59,6 +59,17 @@ const text = (value: unknown): string | null =>
 const exact = (value: number): number => Number(value.toFixed(8))
 const isOpen = ({ status }: MockOrder): boolean =>
     ['new', 'held'].includes(status)
+
+/** A broker takes no price between two steps of the symbol. */
+function checkSteps(listing: Listing | undefined, input: Input): void {
+    const step = Number(listing?.minMove ?? 0)
+    for (const field of ['limit_price', 'stop_price']) {
+        const steps = Number(input[field] ?? 0) / step
+        if (step > 0 && Math.abs(steps - Math.round(steps)) > 1e-6) {
+            throw new Refused(field, `The price must be in steps of ${step}.`)
+        }
+    }
+}
 
 export class MockBroker {
     #orders = new Map<string, MockOrder>()
@@ -161,6 +172,7 @@ export class MockBroker {
         if (['stop', 'stop_limit'].includes(type) && !(Number(stop) > 0)) {
             throw new Refused('stop_price', 'The stop price must be above 0.')
         }
+        checkSteps(listing, input)
         const side = input.side === 'sell' ? 'sell' : 'buy'
         const now = new Date().toISOString()
         const order: MockOrder = {
@@ -226,6 +238,7 @@ export class MockBroker {
     }
 
     modify(order: MockOrder, input: Input): MockOrder {
+        checkSteps(listingOf(order.symbol), input)
         for (const [field, value] of Object.entries(input)) {
             order[field === 'trail_amount' ? 'trail_price' : field] = value
         }
@@ -236,6 +249,7 @@ export class MockBroker {
 
     /** What an order would be after a change that is only looked at. */
     static changed(order: MockOrder, input: Input): MockOrder {
+        checkSteps(listingOf(order.symbol), input)
         const { trail_amount: trail = order.trail_price, ...rest } = input
 
         return { ...order, ...rest, trail_price: text(trail) }

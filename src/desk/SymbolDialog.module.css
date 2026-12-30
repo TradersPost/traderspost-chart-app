@@ -24,7 +24,6 @@
     letter-spacing: -0.02em;
 }
 .market {
-    margin-left: auto;
     color: var(--muted);
     font-size: 13px;
 }
@@ -46,7 +45,7 @@
 }
 .range {
     display: grid;
-    grid-template-columns: 36px auto 1fr auto;
+    grid-template-columns: 36px minmax(7ch, auto) 1fr minmax(7ch, auto);
     gap: 10px;
     align-items: center;
     margin-top: 10px;
@@ -58,6 +57,12 @@
     height: 4px;
     border-radius: 2px;
     background: linear-gradient(to right, var(--down), var(--line), var(--up));
+}
+.bar[data-none] {
+    background: var(--line);
+}
+.range > :last-child {
+    text-align: right;
 }
 .bar i {
     position: absolute;

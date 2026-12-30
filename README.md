@@ -60,7 +60,7 @@ can.bracketOrdersEnabled // Whether an order can have a take profit and a stop l
 
 So the order form differs by broker: one has trailing stops, another has options, a third has neither. When a broker shares no market data, the
 chart has that of TradersPost for stocks, crypto and forex. A broker that TradersPost adds later works without a change here:
-it has its first letter for a logo until you put one in [`src/assets/brokers/`](src/assets/brokers), named by the broker's `slug`.
+its logo comes from TradersPost by the name the API gives it, or is its first letter when there is none ([`brokers.ts`](src/ui/brokers.ts)).
 
 The names and logos of brokers belong to their owners. They only show what TradersPost connects to, and mean no partnership or endorsement. The
 license of this code does not cover them, so check what each owner allows before you use them in an app of your own.
@@ -221,7 +221,7 @@ The app has the rest, which a real one needs:
 
 **There is no server.** The page signs in with OAuth and calls the API itself. The tokens are kept for the open tab (`sessionStorage`) and are
 gone when it closes. Any script in the page could read them, so it loads none from elsewhere, and its `Content-Security-Policy` lets it talk to
-TradersPost only. If your app needs more than that, keep the tokens on a server.
+TradersPost only, where the logos of the brokers are too. If your app needs more than that, keep the tokens on a server.
 
 **Orders** are previewed, confirmed by the person and sent once. They are never sent again by themselves: after a failure that may have reached
 the broker, the app says to check first.

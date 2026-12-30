@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { AccountLine } from '../ui/AccountLine.tsx'
 import { Dialog } from '../ui/Dialog.tsx'
+import { Pending } from '../ui/Pending.tsx'
 import { useStore } from '../ui/use-store.ts'
 import styles from './ConfirmDialog.module.css'
 import type { Asked, Confirmation, Note, Preview } from './confirmation.ts'
@@ -28,7 +29,7 @@ export function ConfirmDialog({
 }
 
 function Question({
-    asked: { account, title, step, found, notes },
+    asked: { account, title, step, found, notes, expected },
     onSend,
     onClose,
 }: {
@@ -38,7 +39,10 @@ function Question({
 }) {
     const back = useRef<HTMLButtonElement>(null)
     const isSending = step === 'sending'
-    const canSend = step === 'ready' || isSending
+    const isChecking = step === 'checking'
+    const isBusy = isChecking || isSending
+    const canSend = step === 'ready' || isBusy
+    const shown = isChecking ? expected : found
     useEffect(() => {
         if (step === 'over') {
             back.current?.focus()
@@ -49,19 +53,21 @@ function Question({
         <Dialog
             id="confirm"
             className={styles.confirm ?? ''}
-            data-tone={found?.blocked?.length ? '' : found?.tone}
+            data-tone={shown?.blocked?.length ? '' : shown?.tone}
             aria-labelledby="confirm-title"
             canClose={!isSending}
             onClose={onClose}
         >
             <h2 id="confirm-title">{title}</h2>
             <AccountLine account={account} />
-            {step === 'checking' && (
-                <p className={styles.busy} data-busy>
+            {isChecking && (
+                <p className="hint" role="status" data-busy>
                     Checking with the broker
                 </p>
             )}
-            {found !== null && <Found found={found} />}
+            {(isChecking || found !== null) && (
+                <Found found={shown ?? {}} isChecking={isChecking} />
+            )}
             <div role="alert">
                 {notes.map(note => (
                     <NoteBox key={note.title} note={note} />
@@ -85,12 +91,16 @@ function Question({
                     <button
                         type="button"
                         className={styles.send}
-                        data-tone={found?.tone}
-                        disabled={isSending}
-                        aria-busy={isSending}
+                        data-tone={shown?.tone}
+                        disabled={isBusy}
+                        aria-busy={isBusy}
                         onClick={onSend}
                     >
-                        {isSending ? 'Sending' : found?.action}
+                        {isSending
+                            ? 'Sending'
+                            : isChecking
+                              ? 'Checking'
+                              : found?.action}
                     </button>
                 )}
             </div>
@@ -100,16 +110,20 @@ function Question({
 
 const Found = ({
     found: { head, about, figures = [], details = [], list = [] },
+    isChecking,
 }: {
-    found: Preview
+    found: Partial<Preview>
+    isChecking: boolean
 }) => (
     <>
-        {head && (
+        {(head || (isChecking && head === undefined)) && (
             <p className="head">
-                <Head one={head} />
+                {head ? <Head one={head} /> : <Pending width="9ch" />}
             </p>
         )}
-        {about && <p className={styles.about}>{about}</p>}
+        {(about || (isChecking && about === undefined)) && (
+            <p className={styles.about}>{about || <Pending width="20ch" />}</p>
+        )}
         <Figures figures={figures} />
         <Details details={details} />
         {list.length > 0 && (

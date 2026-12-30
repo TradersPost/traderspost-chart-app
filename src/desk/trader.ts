@@ -39,6 +39,8 @@ interface Action<P, R> {
     /** The SDK never sends it twice by itself, and gives it an idempotency key. */
     send: (id: string) => Promise<R>
     lines: (preview: P) => Preview
+    /** What the review will say, as far as that is known without the broker. */
+    expected?: Partial<Preview>
     told: (result: R, isShown: boolean) => string | Told
     onEnd?: (() => void) | undefined
     /** Why it cannot be sent anymore, or null: what was asked for can be over by the time of the answer. */
@@ -62,6 +64,30 @@ const aboutOf = (order: Order, name = typeOf(order)): string =>
         waitsFor(order) === '–' ? name : `${name} at ${waitsFor(order)}`,
         durationText(order),
     ].join(' · ')
+
+/** The exits of an order that was not sent yet, as its review will show them. */
+const exitsIn = (
+    { takeProfit, stopLoss }: CreateOrderInput,
+    worth: (price: number) => number | null = () => null,
+): Figure[] =>
+    [
+        { name: EXIT_NAMES.profit, price: takeProfit?.limitPrice },
+        { name: EXIT_NAMES.loss, price: stopLoss?.stopPrice },
+    ].flatMap(({ name, price }) => {
+        if (price == null) {
+            return []
+        }
+        const profit = worth(Number(price))
+
+        return [
+            {
+                name,
+                value: priceText(price),
+                note: profit === null ? '' : profitText(profit),
+                way: wayOf(profit),
+            },
+        ]
+    })
 
 /** An exit that goes with an order. */
 function figureOf(
@@ -97,6 +123,7 @@ export class Trader {
         preview,
         send,
         lines,
+        expected,
         told,
         onEnd,
         check,
@@ -109,6 +136,7 @@ export class Trader {
         this.#confirmation.ask(account, {
             title,
             onEnd,
+            expected,
             preview: async () => lines(await preview(id)),
             send: async () => {
                 const why = check?.() ?? null
@@ -131,6 +159,17 @@ export class Trader {
         const { details = [], cautions = [] } = about
         this.ask({
             title: about.title ?? 'Review your order',
+            expected: {
+                figures: [
+                    ...(body.orderType === 'market'
+                        ? [{ name: 'Estimated price', value: null }]
+                        : []),
+                    { name: 'Estimated value', value: null },
+                    ...exitsIn(body, about.worth),
+                ],
+                details,
+                tone: body.side,
+            },
             check: about.check,
             preview: id => traderspost.orders.previewCreate({ id, body }),
             send: async id => {
@@ -148,19 +187,20 @@ export class Trader {
                     order === null
                         ? []
                         : [
-                              order.type !== 'market' ||
-                              estimated?.price == null
-                                  ? null
-                                  : {
+                              order.type === 'market'
+                                  ? {
                                         name: 'Estimated price',
-                                        value: priceText(estimated.price),
-                                    },
-                              estimated?.notional == null
-                                  ? null
-                                  : {
-                                        name: 'Estimated value',
-                                        value: priceText(estimated.notional),
-                                    },
+                                        value: priceOrNone(
+                                            estimated?.price ?? null,
+                                        ),
+                                    }
+                                  : null,
+                              {
+                                  name: 'Estimated value',
+                                  value: priceOrNone(
+                                      estimated?.notional ?? null,
+                                  ),
+                              },
                               ...order.legs.map(leg =>
                                   figureOf(leg, about.worth),
                               ),
@@ -262,8 +302,20 @@ export class Trader {
             ([field, value]) =>
                 `${FIELD_NAMES[field]}: ${fieldText(field, fieldValue(order, field))} to ${fieldText(field, value)}`,
         )
+        const expected = {
+            head: order,
+            about: aboutOf(order, this.nameOf(order)),
+            details: fields.map(([field, value]) => ({
+                name: FIELD_NAMES[field],
+                value: fieldText(field, value),
+                before: fieldText(field, fieldValue(order, field)),
+            })),
+            tone: 'main',
+            action: 'Change order',
+        }
         this.ask({
             title: 'Change this order?',
+            expected,
             preview: id =>
                 traderspost.orders.previewModify({ id, orderId, body: change }),
             send: async id =>
@@ -275,18 +327,7 @@ export class Trader {
                     }),
                 ),
             onEnd,
-            lines: ({ warnings }) => ({
-                head: order,
-                about: aboutOf(order, this.nameOf(order)),
-                details: fields.map(([field, value]) => ({
-                    name: FIELD_NAMES[field],
-                    value: fieldText(field, value),
-                    before: fieldText(field, fieldValue(order, field)),
-                })),
-                warnings,
-                tone: 'main',
-                action: 'Change order',
-            }),
+            lines: ({ warnings }) => ({ ...expected, warnings }),
             told: (result, isShown) => {
                 if (isShown) {
                     this.book.modified(order, result)
@@ -302,25 +343,27 @@ export class Trader {
 
     cancel(order: Order): void {
         const orderId = order.id ?? ''
+        const expected = {
+            head: order,
+            about: aboutOf(order, this.nameOf(order)),
+            details:
+                Number(order.filledQuantity) > 0
+                    ? [
+                          {
+                              name: 'Already filled',
+                              value: `${amountText(order.filledQuantity)}, which stays`,
+                          },
+                      ]
+                    : [],
+            tone: 'danger',
+            action: 'Cancel order',
+        }
         this.ask({
             title: 'Cancel this order?',
             preview: id => traderspost.orders.previewCancel({ id, orderId }),
             send: id => traderspost.orders.cancel({ id, orderId }),
-            lines: () => ({
-                head: order,
-                about: aboutOf(order, this.nameOf(order)),
-                details:
-                    Number(order.filledQuantity) > 0
-                        ? [
-                              {
-                                  name: 'Already filled',
-                                  value: `${amountText(order.filledQuantity)}, which stays`,
-                              },
-                          ]
-                        : [],
-                tone: 'danger',
-                action: 'Cancel order',
-            }),
+            expected,
+            lines: () => expected,
             told: () => `Cancel sent: ${orderText(order)}.`,
         })
     }
@@ -337,10 +380,21 @@ export class Trader {
         const working = new Map<string | null, Order[]>()
         const ordersIn = (ids: string[]) =>
             ids.flatMap(id => working.get(id) ?? [])
+        const listOf = (orders: Order[]) =>
+            orders.map(order => ({
+                one: order,
+                about: aboutText(order, this.nameOf(order)),
+            }))
         const nameOf = (id: string) =>
             working.get(id)?.map(orderText).join(' and ') || id
         this.ask({
             title: 'Cancel all open orders?',
+            expected: {
+                head: null,
+                about: '',
+                list: listOf(this.book.working),
+                tone: 'danger',
+            },
             preview: id => traderspost.orders.previewCancelAll({ id }),
             send: id => traderspost.orders.cancelAll({ id }),
             lines: ({ wouldCancel }) => {
@@ -351,10 +405,7 @@ export class Trader {
                 const orders = [...working.values()].flat()
 
                 return {
-                    list: orders.map(order => ({
-                        one: order,
-                        about: aboutText(order, this.nameOf(order)),
-                    })),
+                    list: listOf(orders),
                     tone: 'danger',
                     blocked:
                         orders.length === 0
@@ -399,6 +450,23 @@ export class Trader {
 
     close(position: HeldPosition): void {
         const { symbol, assetClass } = position
+        const lines = (found: HeldPosition): Preview => ({
+            head: found,
+            about: `Closes with a market order to ${found.side === 'short' ? 'buy' : 'sell'}`,
+            figures: [
+                {
+                    name: 'Average price',
+                    value: priceOrNone(found.averageEntryPrice),
+                },
+                {
+                    name: 'Price now',
+                    value: priceOrNone(this.book.priceOf(found)),
+                },
+                ...this.openProfit([position]),
+            ],
+            tone: 'danger',
+            action: 'Close position',
+        })
         this.ask({
             title: 'Close this position?',
             preview: id =>
@@ -415,43 +483,29 @@ export class Trader {
 
                 return sent
             },
-            lines: ({ wouldClose: found }) => ({
-                head: found,
-                about: `Closes with a market order to ${found.side === 'short' ? 'buy' : 'sell'}`,
-                figures: [
-                    {
-                        name: 'Average price',
-                        value: priceOrNone(found.averageEntryPrice),
-                    },
-                    {
-                        name: 'Price now',
-                        value: priceOrNone(this.book.priceOf(found)),
-                    },
-                    ...this.openProfit([position]),
-                ],
-                tone: 'danger',
-                action: 'Close position',
-            }),
+            expected: lines(position),
+            lines: ({ wouldClose }) => lines(wouldClose),
             told: () => `Closing order sent: ${positionText(position)}.`,
         })
     }
 
     closeAll(): void {
+        const lines = (positions: HeldPosition[]): Preview => ({
+            head: null,
+            about: positions.length === 0 ? '' : 'Closes with market orders',
+            figures: positions.length < 2 ? [] : this.openProfit(positions),
+            list: positions.map(one => ({ one, profit: this.profitNow(one) })),
+            tone: 'danger',
+            blocked:
+                positions.length === 0 ? ['There are no open positions.'] : [],
+            action: `Close ${plural(positions.length, 'position')}`,
+        })
         this.ask({
             title: 'Close all positions?',
+            expected: lines([...this.book.positions.values()]),
             preview: id => traderspost.positions.previewCloseAll({ id }),
             send: id => traderspost.positions.closeAll({ id }),
-            lines: ({ wouldClose: positions, count }) => ({
-                about: count === 0 ? '' : 'Closes with market orders',
-                figures: count < 2 ? [] : this.openProfit(positions),
-                list: positions.map(one => ({
-                    one,
-                    profit: this.profitNow(one),
-                })),
-                tone: 'danger',
-                blocked: count === 0 ? ['There are no open positions.'] : [],
-                action: `Close ${plural(count, 'position')}`,
-            }),
+            lines: ({ wouldClose }) => lines(wouldClose),
             told: result =>
                 outcome(
                     `Closing orders sent for ${plural(result.closed.length, 'position')}.`,

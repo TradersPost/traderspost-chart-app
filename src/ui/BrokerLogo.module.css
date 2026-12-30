@@ -13,8 +13,10 @@
     font-weight: 800;
     line-height: 1;
 }
+/* The logos reach the edges of their files. */
 .logo img {
     display: block;
-    width: 100%;
-    height: 100%;
+    width: 78%;
+    height: 78%;
+    object-fit: contain;
 }

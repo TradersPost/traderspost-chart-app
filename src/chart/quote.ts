@@ -1,3 +1,4 @@
+import { listedAs } from '../symbols/ticker.ts'
 import type { Account, Feed, Instrument } from '../traderspost/accounts.ts'
 import { barOf, barsOf, type ChartBar } from '../traderspost/bars.ts'
 import { traderspost } from '../traderspost/client.ts'
@@ -61,10 +62,12 @@ export class Quote extends Store {
     lastDay: string | undefined
     /** The broker sends the prices late, as one does without the exchange's realtime data. */
     isDelayed = false
-    /** The step of its prices, when the broker says. */
+    /** The step of its prices, when the broker or TradersPost says. */
     minMove: string | undefined
-    /** What a move of 1 is worth for one unit, when the broker says. */
+    /** What a move of 1 is worth for one unit, when the broker or TradersPost says. */
     pointValue: string | undefined
+    /** Whether its price is still on its way. */
+    isLoading = true
     #asked = 0
     #closes: ChartBar[] | null = null
     #last: { price: number; at: number } | null = null
@@ -77,6 +80,7 @@ export class Quote extends Store {
         const mine = ++this.#asked
         this.#closes = null
         this.#last = null
+        this.isLoading = true
         this.lastDay = undefined
         this.isDelayed = false
         this.minMove = undefined
@@ -94,10 +98,13 @@ export class Quote extends Store {
             if (mine === this.#asked && data.length > 0) {
                 this.#closes = data.map(barOf)
                 this.lastDay = data.at(-1)?.time.toISOString().slice(0, 10)
-                this.changed()
             }
         } catch {
             // The chart says what is wrong.
+        }
+        if (mine === this.#asked) {
+            this.isLoading = false
+            this.changed()
         }
     }
 
@@ -111,21 +118,30 @@ export class Quote extends Store {
         if (id === undefined || assetClass === 'index') {
             return
         }
-        try {
-            const quote = await traderspost.quotes.get({
-                id,
-                symbol,
-                assetClass,
+        const ticker = { symbol, assetClass }
+        const quote = await traderspost.quotes
+            .get({ id, ...ticker })
+            .catch((error: unknown) => {
+                // Some brokers have none.
+                console.warn(error)
+
+                return null
             })
-            if (mine === this.#asked) {
-                this.isDelayed =
-                    feed.account !== undefined && quote.status === 'delayed'
-                this.minMove = quote.minMove ?? undefined
-                this.pointValue = quote.pointValue ?? undefined
-                this.changed()
-            }
-        } catch (error) {
-            console.error(error)
+        const isWhole = quote?.minMove != null && quote.pointValue != null
+        const listed = isWhole
+            ? null
+            : await listedAs(ticker).catch((error: unknown) => {
+                  console.error(error)
+
+                  return null
+              })
+        if (mine === this.#asked) {
+            this.isDelayed =
+                feed.account !== undefined && quote?.status === 'delayed'
+            this.minMove = quote?.minMove ?? listed?.minMove ?? undefined
+            this.pointValue =
+                quote?.pointValue ?? listed?.pointValue ?? undefined
+            this.changed()
         }
     }
 

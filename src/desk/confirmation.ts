@@ -8,15 +8,17 @@ import type { Notice } from './notice.ts'
 /** A number to decide by. `note` is what it comes to, colored by `way`. */
 export interface Figure {
     name: string
-    value: string
-    note?: string
+    /** Null while it is on its way, as for the note. */
+    value: string | null
+    note?: string | null
     way?: string
 }
 
 /** A detail by its name. With `before` it is a change. */
 export interface Detail {
     name: string
-    value: string
+    /** Null while it is on its way. */
+    value: string | null
     before?: string
 }
 
@@ -54,6 +56,8 @@ export interface Told {
 export interface Question {
     title: string
     preview: () => Promise<Preview>
+    /** What is known of the preview before it is there, for the question to be as large from the start. */
+    expected?: Partial<Preview> | undefined
     send: () => Promise<string | Told>
     /** Called when the question is over, whatever the answer. */
     onEnd?: (() => void) | undefined
