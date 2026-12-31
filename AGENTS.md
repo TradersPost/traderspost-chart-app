@@ -21,6 +21,10 @@ It is made with the [TradersPost App Kit](https://github.com/TradersPost/traders
 
 Until they are on npm, `package.json` links to the files of their GitHub release, which npm 12 only takes with the `.npmrc` here. A change of one of these is made in that repository, not in `node_modules`. How something looks is here.
 
+Three indicators of the chart, the expected move, the VIX term structure and In Play, come from [`@traderspost/indicators`](https://github.com/TradersPost/traderspost-indicators), a package of its own, through
+`src/indicators.ts`. Two of them need the daily closes of Cboe, which `closesPlugin` in `vite.config.ts` serves from the dev and the preview
+server of Vite: that is the one thing here that a server does, and it reads nothing of the person.
+
 ## Commands
 
 | Command            | What it does                                                                          |

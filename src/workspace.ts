@@ -24,6 +24,8 @@ import {
 import type { Scope } from '@traderspost/sdk'
 import { Desk } from './desk/desk.ts'
 import { kept } from './desk/kept.ts'
+// The chart gets more indicators before the first one is built.
+import './indicators.ts'
 import { theme } from './theme.ts'
 import { symbols, traderspost } from './traderspost/client.ts'
 
