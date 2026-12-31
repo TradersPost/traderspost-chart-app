@@ -121,6 +121,8 @@ as you scroll back. The address of the page holds the symbol and the timeframe, 
 
 **Tools for the chart** are above it: more than 100 indicators, nine chart types, percent and logarithmic scales, other symbols to compare with, a replay
 of the past bar by bar, a picture to save and full screen. Press `?` for the keys. Drawings and indicators are there again when you come back.
+Three of the indicators are from [`@traderspost/indicators`](https://github.com/TradersPost/traderspost-indicators): the expected move of the day from the VIX or the VXN, the VIX term structure, and In
+Play, which says whether a market trades and moves more than it normally has by this time of the day.
 
 **Up to four charts** side by side or below each other, which can move together. The header and the order form go with the one you clicked last.
 
@@ -313,6 +315,9 @@ the newest are read every 5 seconds.
 - A take profit or stop loss cannot be added to a position that is already open, as a pair that cancels each other. Send them with the entry.
 - Sizing by risk does not count fees, or a fill past the stop loss.
 - To use another API address, copy the line in [`.env`](.env) to `.env.local` and change it there.
+- The expected move and the VIX term structure, two indicators of [`@traderspost/indicators`](https://github.com/TradersPost/traderspost-indicators), need the daily closes of Cboe. A page can not get those by
+  itself, so `closesPlugin` in [`vite.config.ts`](vite.config.ts) answers for them from `npm run demo`, `npm run dev` and `vite preview`, and
+  only when a chart shows one of the two. On a server without Vite, mount `historyHandler` of the package: without it these two draw nothing.
 
 ## When something is off
 

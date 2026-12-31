@@ -102,3 +102,24 @@ test('the light theme and an indicator are there again after a reload', async ({
             .getByRole('button', { name: /^Remove .*(RSI|Relative)/ }),
     ).toHaveCount(1)
 })
+
+test('In Play, of @traderspost/indicators, is in the list and is there again after a reload', async ({
+    page,
+}) => {
+    await open(page)
+    await page.getByRole('button', { name: /^Indicators/ }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('searchbox').fill('In Play')
+    await dialog
+        .getByRole('button', { name: /In Play/ })
+        .first()
+        .click()
+    await page.keyboard.press('Escape')
+    await reload(page)
+    await page.getByRole('button', { name: /^Indicators/ }).click()
+    await expect(
+        page
+            .getByRole('dialog')
+            .getByRole('button', { name: /^Remove In Play/ }),
+    ).toHaveCount(1)
+})
