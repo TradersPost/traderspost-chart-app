@@ -1,5 +1,5 @@
 {
-    "name": "traderspost-chart-demo",
+    "name": "traderspost-chart-app",
     "version": "0.1.0",
     "description": "Trading chart with live orders and positions, built with the TradersPost TypeScript SDK",
     "license": "Apache-2.0",
