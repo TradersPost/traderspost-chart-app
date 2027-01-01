@@ -314,7 +314,7 @@ the newest are read every 5 seconds.
 
 ## Good to know
 
-- Holidays and early closes of the markets are not in the API: `@traderspost/chart` has the usual hours.
+- The chart has the usual hours of the markets. The API tells of holidays and early closes, but the app does not ask for them yet.
 - A take profit or stop loss cannot be added to a position that is already open, as a pair that cancels each other. Send them with the entry.
 - Sizing by risk does not count fees, or a fill past the stop loss.
 - To use another API address, copy the line in [`.env`](.env) to `.env.local` and change it there.
