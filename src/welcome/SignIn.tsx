@@ -73,8 +73,8 @@ export function SignIn({ reason }: { reason: NotSignedIn | null }) {
                 </p>
             </form>
             <footer>
-                An official TradersPost app, built with the SDK. Not trading advice. The
-                brokers are what it connects to, not partners.{' '}
+                An official TradersPost app, built with the SDK. Not trading
+                advice. The brokers are what it connects to, not partners.{' '}
                 <a
                     href="https://github.com/TradersPost/traderspost-chart-app"
                     target="_blank"
