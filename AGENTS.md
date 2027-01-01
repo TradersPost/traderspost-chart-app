@@ -35,6 +35,14 @@ server of Vite: that is the one thing here that a server does, and it reads noth
 | `npm run test:e2e` | The built app in a browser, against the mock                                          |
 | `npm run format`   | Formats the code                                                                      |
 
+The demo has a scenario for what can go wrong, such as `broker-down`, `market-closed` and `new-person`. Start in one with
+`MOCK_SCENARIO=crash npm run demo`, or go to another while it runs:
+
+```bash
+curl http://127.0.0.1:8898/mock/scenarios
+curl -X PUT http://127.0.0.1:8898/mock/scenario -d '{"name":"crash"}'
+```
+
 Port 8899 can only be used by one of them at a time.
 
 ## Never break these

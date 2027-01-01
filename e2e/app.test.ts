@@ -167,7 +167,8 @@ test('orders an option from its chain', async ({ page }) => {
     await choose(page, 'TradersPost Paper')
     await page.getByRole('button', { name: 'Options' }).click()
     const chain = page.getByRole('dialog', { name: 'AAPL options' })
-    await expect(chain.getByRole('radio')).toHaveCount(8)
+    // Eight weeks, and then months whose number depends on the day.
+    await expect(chain.getByRole('radio').nth(7)).toBeAttached()
     await expect(
         chain.getByRole('row', { name: /^AAPL [\d.]+$/ }),
     ).toBeVisible()
