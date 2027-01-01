@@ -119,6 +119,9 @@ It asks for as little as it needs, and TradersPost shows you the list before you
 **The chart** has live candles for stocks, crypto, forex, futures and options, from one minute to one month, with drawing tools and older candles
 as you scroll back. The address of the page holds the symbol and the timeframe, so a chart can be bookmarked.
 
+**Your own indicators:** put a file with `defineIndicator` of [`@traderspost/engine`](https://github.com/TradersPost/traderspost-app-kit/tree/main/packages/engine#your-own-indicators) into `library/indicators/`, and
+it is in the list of the chart. `?indicator=` with the name of the file in the address puts it on the chart.
+
 **Tools for the chart** are above it: more than 100 indicators, nine chart types, percent and logarithmic scales, other symbols to compare with, a replay
 of the past bar by bar, a picture to save and full screen. Press `?` for the keys. Drawings and indicators are there again when you come back.
 Three of the indicators are from [`@traderspost/indicators`](https://github.com/TradersPost/traderspost-indicators): the expected move of the day from the VIX or the VXN, the VIX term structure, and In
