@@ -1,6 +1,8 @@
 // More indicators for the chart, from `@traderspost/indicators`: the expected move of the day from the VIX or the VXN, the term structure
 // of the VIX, and In Play. Each is one more entry in the list of indicators, and nothing of them is on a chart until a person adds it.
 
+import { indicators as own } from 'virtual:traderspost-library'
+import { addIndicators } from '@traderspost/chart'
 import { Indicators } from '@traderspost/indicators/vela'
 
 /**
@@ -8,3 +10,6 @@ import { Indicators } from '@traderspost/indicators/vela'
  * from this app's own address (see `vite.config.ts`), and are only asked for when a chart shows one of the two.
  */
 export const indicators = new Indicators()
+
+// Those of the person: `library/indicators` here, and the folder that `TRADERSPOST_LIBRARY` names.
+addIndicators(own)

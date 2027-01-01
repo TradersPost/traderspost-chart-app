@@ -1,6 +1,7 @@
 // Everything behind the page of a customer who is signed in: the live stream, what is charted, the account and what is done in it.
 // It knows nothing of React. The page in `src/page` draws what is in here and calls it.
 
+import { indicators } from 'virtual:traderspost-library'
 import {
     type Account,
     AccountBook,
@@ -17,6 +18,7 @@ import { alertSignal, fillSignal } from '@traderspost/accounts/text'
 import {
     ChartGrid,
     type Chosen,
+    followLink,
     readLink,
     TradingChart,
     writeLink,
@@ -51,12 +53,18 @@ export async function openWorkspace(
         scopes,
         reading,
     )
-
-    return new Workspace(
+    const added = new URLSearchParams(location.search).get('indicator')
+    const workspace = new Workspace(
         stream,
         accounts,
         await readLink({ accounts, symbols }),
     )
+    if (added !== null) {
+        workspace.show(added)
+    }
+    followLink({ accounts, symbols }, chosen => workspace.follow(chosen))
+
+    return workspace
 }
 
 export class Workspace {
@@ -139,6 +147,32 @@ export class Workspace {
     choose(change: Partial<Chosen>): void {
         this.grid.choose(change)
         this.#follow()
+    }
+
+    /** The address of the page says something else now. */
+    follow(chosen: Chosen): void {
+        this.#first.choose(chosen)
+        this.#follow()
+    }
+
+    /** Puts an indicator of the person on the chart, by the name of its file, as `?indicator=` in the address asks for. */
+    show(indicator: string): void {
+        const { tools } = this.#first
+        if (!Object.hasOwn(indicators, indicator)) {
+            return
+        }
+        // What was on the chart comes back first.
+        const stop = tools.onChange(() => {
+            if (tools.vela !== null) {
+                stop()
+                const isThere = tools.indicators.some(
+                    ({ title }) => title === indicators[indicator]?.name,
+                )
+                if (!isThere) {
+                    tools.add(`own.${indicator}`)
+                }
+            }
+        })
     }
 
     #follow(): void {
