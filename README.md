@@ -1,19 +1,19 @@
-# TradersPost chart demo
+# TradersPost Chart
 
 **One trading app for every broker TradersPost supports.** A chart with live candles, your positions and orders on it, and an order form. Built
 with React, the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit) and the
 [TradersPost TypeScript SDK](https://github.com/TradersPost/traderspost-typescript-sdk).
 
-**Made to be changed by you and your AI coding agent:** take it as the start of [your own app](#build-your-own-app-from-it).
+**An official TradersPost app, made to be changed by you and your AI coding agent:** take it as the start of [your own app](#build-your-own-app-from-it).
 
 **Works with** Tradovate · NinjaTrader · TradeStation · Alpaca · Interactive Brokers · ProjectX · Robinhood · tastytrade · Webull ·
 E\*TRADE · Tradier · Coinbase · Kraken · Binance · OANDA · Public.com · Crypto.com · Bybit · [all of them](https://traderspost.io/connections)
 
-[![CI](https://github.com/TradersPost/traderspost-chart-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/TradersPost/traderspost-chart-demo/actions/workflows/ci.yml)
+[![CI](https://github.com/TradersPost/traderspost-chart-app/actions/workflows/ci.yml/badge.svg)](https://github.com/TradersPost/traderspost-chart-app/actions/workflows/ci.yml)
 
 ![The chart with a position, its take profit and stop loss, open orders and the order form, all with invented data](docs/screenshot.png)
 
-> **A demo, not trading advice.** It can place real orders if you allow live trading. Try it with a paper account, read the code before you
+> **Not trading advice.** It can place real orders if you allow live trading. Try it with a paper account, read the code before you
 > trust it with money, and use it at your own risk.
 
 [Build your own](#build-your-own-app-from-it) · [Try it](#try-it-in-a-minute) · [Your broker](#it-works-with-your-broker) · [Your account](#use-it-with-your-traderspost-account) · [What it does](#what-it-does) ·
@@ -29,7 +29,7 @@ your app should do, and the agent changes the code. The parts that are hard to g
 2. **Open the folder in your agent** and tell it what you want to make:
 
     ```text
-    Read README.md and AGENTS.md first. I want to turn this demo into my own app:
+    Read README.md and AGENTS.md first. I want to turn this app into my own:
     a trading app for my futures accounts, with two charts of the same contract and my daily profit at the top.
 
     Ask me what you need to know, and show me a short plan before you change anything.
@@ -47,8 +47,8 @@ Most agents read it by themselves. Before you trade real money with what you mad
 You need [Node](https://nodejs.org) 24 or newer, and no account:
 
 ```bash
-git clone https://github.com/TradersPost/traderspost-chart-demo.git
-cd traderspost-chart-demo
+git clone https://github.com/TradersPost/traderspost-chart-app.git
+cd traderspost-chart-app
 npm ci
 npm run demo
 ```

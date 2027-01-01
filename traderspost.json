@@ -1,5 +1,5 @@
 {
-    "name": "traderspost-chart-demo",
+    "name": "traderspost-chart-app",
     "description": "Trading from a live chart, in the browser",
     "client": {
         "language": "typescript",
