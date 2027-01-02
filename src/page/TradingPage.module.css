@@ -24,7 +24,7 @@
     > main > :not(:first-child) {
         position: relative;
         z-index: 20;
-        background: var(--tp-page);
+        background: var(--background);
     }
 }
 .page[data-arrival="waiting"],

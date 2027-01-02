@@ -10,6 +10,8 @@ import {
     PositionsTable,
     useStore,
 } from '@traderspost/react'
+import { Badge } from '@traderspost/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@traderspost/ui/tabs'
 import { useState } from 'react'
 import styles from './BookPanel.module.css'
 import type { Desk } from './desk.ts'
@@ -53,51 +55,54 @@ export function BookPanel({ desk, onChart }: ListProps) {
     const List = LISTS[tab]
 
     return (
-        <section
+        <Tabs
+            value={tab}
+            onValueChange={setTab}
+            render={<section aria-label="Positions and orders" />}
             className={styles.book}
             data-folded={isFolded}
-            aria-label="Positions and orders"
         >
             <BalanceStrip book={book} />
             <div className={styles.bar}>
-                <div className={styles.tabs} role="tablist">
+                <TabsList className={styles.tabs}>
                     {TABS.map(({ key, name, more }) => (
-                        <button
+                        // A click on the one that is open shows its rows again too.
+                        <TabsTrigger
                             key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={key === tab}
-                            onClick={() => {
-                                setTab(key)
-                                fold(false)
-                            }}
+                            value={key}
+                            onClick={() => fold(false)}
                         >
-                            {name}
-                            <span className="wide">{more}</span>
+                            <span>
+                                {name}
+                                <span className="wide">{more}</span>
+                            </span>
                             {book.read !== 'failed' && key !== 'past' && (
-                                <span className={styles.count}>
+                                <Badge
+                                    variant="secondary"
+                                    className={styles.count}
+                                >
                                     {book.read === 'ready' ? (
                                         counts[key]
                                     ) : (
                                         <Pending width="1ch" />
                                     )}
-                                </span>
+                                </Badge>
                             )}
-                        </button>
+                        </TabsTrigger>
                     ))}
-                </div>
+                </TabsList>
                 <NoticeText notice={desk.notice} />
                 <span className={styles.link}>
                     {LINK_NOTES[book.link] ?? ''}
                 </span>
                 {book.link !== 'live' && (
-                    <button type="button" onClick={() => book.load()}>
+                    <Button size="small" onClick={() => book.load()}>
                         Refresh
-                    </button>
+                    </Button>
                 )}
                 {hasAll && (
-                    <button
-                        type="button"
+                    <Button
+                        size="small"
                         onClick={() =>
                             tab === 'open'
                                 ? trader.cancelAll()
@@ -105,21 +110,26 @@ export function BookPanel({ desk, onChart }: ListProps) {
                         }
                     >
                         {all}
-                    </button>
+                    </Button>
                 )}
-                <button
-                    type="button"
+                <Button
+                    size="small"
                     aria-controls="book-rows"
                     aria-expanded={!isFolded}
                     onClick={() => fold(!isFolded)}
                 >
                     {isFolded ? 'Show' : 'Hide'}
-                </button>
+                </Button>
             </div>
-            <div id="book-rows" className={styles.rows} hidden={isFolded}>
+            <TabsContent
+                id="book-rows"
+                value={tab}
+                className={styles.rows}
+                hidden={isFolded}
+            >
                 <List desk={desk} onChart={onChart} />
-            </div>
-        </section>
+            </TabsContent>
+        </Tabs>
     )
 }
 

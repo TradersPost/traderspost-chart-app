@@ -23,7 +23,11 @@
     position: absolute;
     z-index: 0;
     inset: 0;
-    background: linear-gradient(to right, var(--tp-page) 30%, transparent 64%);
+    background: linear-gradient(
+        to right,
+        var(--background) 30%,
+        transparent 64%
+    );
 }
 .scene {
     z-index: -1;
@@ -47,18 +51,18 @@
     color: #fff;
 }
 .profit {
-    background: var(--tp-buy);
+    background: var(--buy);
 }
 .entry {
-    background: var(--tp-button);
+    background: var(--primary);
 }
 .loss {
-    background: var(--tp-sell);
+    background: var(--sell);
 }
 .labels .price {
     margin-left: 96px;
-    background: var(--tp-text);
-    color: var(--tp-page);
+    background: var(--foreground);
+    color: var(--background);
 }
 @media (prefers-reduced-motion: no-preference) {
     .page > .logo,
@@ -108,10 +112,11 @@
     margin: 0;
 }
 .lead {
-    color: #c3ced8;
+    color: var(--soft);
     font-size: 18px;
 }
-.page :global(.help) {
+.help {
+    color: var(--muted-foreground);
     font-size: 14px;
 }
 .choice {
@@ -120,56 +125,37 @@
     margin-top: 8px;
 }
 .choice .check {
-    justify-self: start;
-    padding: 0;
     gap: 10px;
-    color: var(--tp-text);
+    color: var(--foreground);
+    font-size: 16px;
 }
-.choice .check input {
-    appearance: none;
-    flex: none;
+.choice [role="checkbox"] {
     width: 20px;
     height: 20px;
-    margin: 0;
-    border: 1.5px solid #5b7488;
+    border-color: #5b7488;
     border-radius: 6px;
-    background: var(--tp-raised) center / 14px no-repeat;
 }
-.choice .check input:checked {
-    border-color: var(--tp-button);
-    background-color: var(--tp-button);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E");
-}
-.choice :global(.help) {
+.choice .help {
     padding-left: 30px;
     text-wrap: pretty;
 }
 .why {
-    color: var(--tp-wait-text, var(--tp-wait));
+    color: var(--wait-text);
 }
 .why:empty {
     display: none;
 }
-.go {
-    padding: 14px 20px;
-    background: var(--tp-button);
-    border-color: var(--tp-button);
-    color: #fff;
+.page .go {
+    height: 54px;
+    font-size: 16px;
     font-weight: 700;
-    transition: filter 0.15s;
-}
-.go:hover:enabled {
-    filter: brightness(1.12);
-}
-.go:disabled {
-    filter: saturate(0.6) brightness(0.75);
 }
 .page footer {
-    color: var(--tp-muted);
+    color: var(--muted-foreground);
     font-size: 13px;
 }
 .page footer a {
-    color: var(--tp-accent);
+    color: var(--link);
 }
 /* The chart on top, the words below it. */
 @media (max-width: 800px) {
@@ -184,7 +170,7 @@
         background: linear-gradient(
             to bottom,
             transparent 22dvh,
-            var(--tp-page) 47dvh
+            var(--background) 47dvh
         );
     }
     .labels {

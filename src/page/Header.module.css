@@ -4,7 +4,7 @@
     gap: 8px 16px;
     align-items: center;
     padding: 10px 16px;
-    border-bottom: 1px solid var(--tp-line);
+    border-bottom: 1px solid var(--border);
 }
 /* As high while the page connects as with the symbol in it. */
 .row:first-child {
@@ -26,7 +26,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--tp-muted);
+    color: var(--muted-foreground);
 }
 .picked {
     text-align: left;
@@ -38,7 +38,7 @@
     margin-left: auto;
 }
 .connect {
-    color: var(--tp-accent);
+    color: var(--link);
 }
 .timeframes {
     overflow-x: auto;
@@ -50,7 +50,7 @@
 .data {
     margin-left: auto;
     font-size: 13px;
-    color: var(--tp-muted);
+    color: var(--muted-foreground);
 }
 @media (max-width: 640px) {
     .row {
@@ -59,6 +59,16 @@
     }
     .name {
         display: none;
+    }
+    /* Gives way to the price, which would go to a line of its own. */
+    .row :global(.tp-symbols) {
+        flex: 1 1 6em;
+        max-width: 144px;
+        min-width: 0;
+
+        input {
+            width: 100%;
+        }
     }
     .quote {
         flex-direction: column;

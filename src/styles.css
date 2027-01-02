@@ -1,12 +1,8 @@
-/* The colors and plain elements are those of the App Kit: `--tp-accent` and the others can be set here. What belongs to one component is in the `.module.css` beside it. */
+/* The colors are those of the App Kit, with the names of shadcn/ui: `--primary` and the others can be set here. What belongs to one component is in the `.module.css` beside it. */
 @import "@fontsource-variable/inter";
-@import "@traderspost/react/theme.css";
+@import "@traderspost/ui/theme.css";
 @import "@traderspost/react/styles.css";
 
-.help {
-    margin: 8px 0 12px;
-    color: var(--tp-muted);
-}
 /* Words there is no room for. */
 @media (max-width: 640px) {
     .wide {
