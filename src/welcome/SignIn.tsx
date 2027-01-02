@@ -1,5 +1,6 @@
 import {
     BrokerArc,
+    Button,
     Check,
     Logo,
     type NotSignedIn,
@@ -50,7 +51,7 @@ export function SignIn({ reason }: { reason: NotSignedIn | null }) {
                         onChange={({ target }) => setLive(target.checked)}
                         aria-describedby="sign-in-live-help"
                     />
-                    <p className="help" id="sign-in-live-help">
+                    <p className={styles.help} id="sign-in-live-help">
                         Without it you can trade in paper accounts and only look
                         at live ones.
                     </p>
@@ -58,16 +59,17 @@ export function SignIn({ reason }: { reason: NotSignedIn | null }) {
                 <p className={styles.why} role="alert">
                     {why}
                 </p>
-                <button
+                <Button
                     type="submit"
-                    className={styles.go}
+                    look="main"
+                    className={styles.go ?? ''}
                     disabled={isLeaving}
                 >
                     {isLeaving
                         ? 'Opening TradersPost'
                         : 'Sign in to TradersPost'}
-                </button>
-                <p className="help">
+                </Button>
+                <p className={styles.help}>
                     You sign in on TradersPost. This app never sees your
                     password.
                 </p>

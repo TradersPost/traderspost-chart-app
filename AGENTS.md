@@ -9,15 +9,16 @@ TradersPost API with [`@traderspost/sdk`](https://www.npmjs.com/package/@traders
 
 It is made with the [TradersPost App Kit](https://github.com/TradersPost/traderspost-app-kit), npm packages that other apps use too:
 
-| Package                 | What it does here                                                                                                          |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `@traderspost/accounts` | Accounts, live positions, orders, profit, balances, what a broker takes, errors                                            |
-| `@traderspost/chart`    | The chart, where its bars come from, and the trades that are drawn on it                                                   |
-| `@traderspost/orders`   | What an order may be, its size by risk, the question before it and sending it                                              |
-| `@traderspost/react`    | The components: chart, account menu, symbol search, order form, option chain, tables, dialogs, broker logos and `useStore` |
-| `@traderspost/sign-in`  | The sign-in to TradersPost, its tokens and their renewal                                                                   |
-| `@traderspost/mock`     | The pretend API of `npm run demo` and the tests                                                                            |
-| `@traderspost/vite`     | The security policy, the license texts and the port of the build                                                           |
+| Package                 | What it does here                                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `@traderspost/accounts` | Accounts, live positions, orders, profit, balances, what a broker takes, errors                                                  |
+| `@traderspost/chart`    | The chart, where its bars come from, and the trades that are drawn on it                                                         |
+| `@traderspost/orders`   | What an order may be, its size by risk, the question before it and sending it                                                    |
+| `@traderspost/react`    | The components: chart, account menu, symbol search, order form, option chain, tables, dialogs, broker logos and `useStore`       |
+| `@traderspost/ui`       | The general components, those of [shadcn/ui](https://ui.shadcn.com): tabs, badges, cards, menus, fields and more. And the colors |
+| `@traderspost/sign-in`  | The sign-in to TradersPost, its tokens and their renewal                                                                         |
+| `@traderspost/mock`     | The pretend API of `npm run demo` and the tests                                                                                  |
+| `@traderspost/vite`     | The security policy, the license texts and the port of the build                                                                 |
 
 Until they are on npm, `package.json` links to the files of their GitHub release, which npm 12 only takes with the `.npmrc` here. A change of one of these is made in that repository, not in `node_modules`. How something looks is here.
 
@@ -83,7 +84,9 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
   bound to, as what is typed would come late.
 - A rule about orders is a function with a test in `@traderspost/orders`, not a line in a component. Its words are in `@traderspost/orders/text`.
 - Vela and the 3D scene draw in an element of their own, which React leaves alone (`ChartStage` of `@traderspost/react/chart`).
-- The styles of a component are in the `.module.css` beside it. `src/styles.css` has the colors and the plain elements.
+- Take a component before you write markup: one for trading, and `Button`, `Check` and `Dialog`, from `@traderspost/react`, and anything general from `@traderspost/ui`, such as `@traderspost/ui/tabs`. A plain
+  `<button>`, `<input>` or link has no look of its own.
+- The styles of a component are in the `.module.css` beside it. `src/styles.css` has the colors. What a module says wins over the look of a component.
 
 ## How the code is written
 
@@ -100,7 +103,7 @@ Test with `npm run demo` or a paper account. Never place an order in a live acco
   out not to be known is a dash, so that nothing on the screen moves.
 - What the app remembers goes through `readStored`, `writeStored` and `onStored` of `@traderspost/accounts`, never straight to `localStorage`: then one
   `setStorage` keeps all of it on a server. Look at what comes back before you use it, as it can be of an older version.
-- Colors are the variables of the App Kit (`--tp-text`, `--tp-raised`, `--tp-line` and so on), so that the light theme works too.
+- Colors are the variables of `@traderspost/ui`, with the names of shadcn/ui (`--foreground`, `--card`, `--border` and so on), so that the light theme works too.
 - A change of behavior comes with a test. When the app starts to use another endpoint, `@traderspost/mock` has to
   have it too: add it there.
 

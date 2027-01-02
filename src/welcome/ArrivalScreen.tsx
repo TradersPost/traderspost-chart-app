@@ -124,7 +124,7 @@ function Broker({
 
 /** To the account menu in the header, where they are from now on. */
 function flyToMenu(broker: HTMLElement, index: number): void {
-    const menu = document.querySelector('.tp-account-button > .tp-logo')
+    const menu = document.querySelector('.tp-account > .tp-logo')
     const from = broker.firstElementChild?.getBoundingClientRect()
     if (menu === null || from === undefined) {
         return

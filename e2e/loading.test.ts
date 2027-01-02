@@ -24,6 +24,10 @@ async function expectSteady(
     const release = await hold(page)
     await open()
     await expect(dialog.locator('[data-pending]').first()).toBeVisible()
+    // It grows to its size when it opens, which is no answer that moves it.
+    await dialog.evaluate(node =>
+        Promise.all(node.getAnimations().map(({ finished }) => finished)),
+    )
     const before = await dialog.boundingBox()
     release()
     await expect(done).toBeVisible()

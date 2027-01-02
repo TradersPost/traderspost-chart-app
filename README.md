@@ -220,7 +220,8 @@ that every trading app needs are not here but in the [TradersPost App Kit](https
 Svelte or no framework too: `@traderspost/accounts` keeps the positions, orders and balances, `@traderspost/chart` draws the chart with them,
 `@traderspost/orders` has the rules of the order form and sends an order once, `@traderspost/sign-in` signs people in, and `@traderspost/mock` is the
 pretend API of the demo and the tests. `@traderspost/react` has what they look like in React: the order form, the option chain, the tables, the dialogs,
-the menu of accounts, the symbol search, and `useStore`, the one small hook where React and the rest meet.
+the menu of accounts, the symbol search, and `useStore`, the one small hook where React and the rest meet. It is built on `@traderspost/ui`,
+which has the tabs, buttons, fields and colors of any app, those of [shadcn/ui](https://ui.shadcn.com).
 
 | Folder                                 | What is in it                                                      |
 | -------------------------------------- | ------------------------------------------------------------------ |
