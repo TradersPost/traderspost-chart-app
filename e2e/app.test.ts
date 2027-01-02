@@ -1,6 +1,6 @@
 // The built app in a browser, against the mock: the ways through it that have to work.
+import { readFileSync } from 'node:fs'
 import { test as base, expect, type Page } from '@playwright/test'
-import { ADDRESS } from '../mock/address.ts'
 
 const CHART = '/?symbol=BTC-USD&asset-class=crypto&timeframe=1'
 
@@ -106,7 +106,12 @@ test('the demo starts with the chart that was open last, and a link with its own
     await page.getByRole('option', { name: /^NVDA/ }).first().click()
     await expect(page).toHaveTitle('NVDA chart | TradersPost')
 
-    await page.goto(ADDRESS)
+    // The one that `npm run demo` names.
+    const address = /Open (\S+)/.exec(
+        readFileSync('mock/start.ts', 'utf8'),
+    )?.[1]
+    expect(address).toBe('http://127.0.0.1:8899')
+    await page.goto('/')
     await expect(page).toHaveTitle('NVDA chart | TradersPost')
     await page.goto(CHART)
     await expect(page).toHaveTitle('BTC-USD chart | TradersPost')
