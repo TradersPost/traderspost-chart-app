@@ -2,6 +2,7 @@
 
 import { startMock } from '@traderspost/mock'
 import { build, createServer, preview } from 'vite'
+import { ADDRESS } from './address.ts'
 
 const { url } = await startMock({ port: Number(process.env.MOCK_PORT ?? 8898) })
 process.env.VITE_TRADERSPOST_API = url
@@ -16,5 +17,5 @@ if (process.argv.includes('--built')) {
 console.log(`
   The app runs on invented accounts and prices. Nothing in it is real.
 
-  Open http://127.0.0.1:8899/?symbol=BTC-USD&asset-class=crypto
+  Open ${ADDRESS}
 `)

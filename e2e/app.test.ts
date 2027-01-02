@@ -1,5 +1,6 @@
 // The built app in a browser, against the mock: the ways through it that have to work.
 import { test as base, expect, type Page } from '@playwright/test'
+import { ADDRESS } from '../mock/address.ts'
 
 const CHART = '/?symbol=BTC-USD&asset-class=crypto&timeframe=1'
 
@@ -95,6 +96,20 @@ test('charts the symbol that is searched', async ({ page }) => {
 
     await expect(page).toHaveTitle('ETH-USD chart | TradersPost')
     await expect(page.locator('#status')).toHaveText('Live')
+})
+
+test('the demo starts with the chart that was open last, and a link with its own', async ({
+    page,
+}) => {
+    await signIn(page)
+    await page.getByLabel('Symbol', { exact: true }).fill('nvda')
+    await page.getByRole('option', { name: /^NVDA/ }).first().click()
+    await expect(page).toHaveTitle('NVDA chart | TradersPost')
+
+    await page.goto(ADDRESS)
+    await expect(page).toHaveTitle('NVDA chart | TradersPost')
+    await page.goto(CHART)
+    await expect(page).toHaveTitle('BTC-USD chart | TradersPost')
 })
 
 test('buys, shows the position and closes it', async ({ page }) => {
