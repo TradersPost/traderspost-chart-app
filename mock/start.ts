@@ -2,7 +2,6 @@
 
 import { startMock } from '@traderspost/mock'
 import { build, createServer, preview } from 'vite'
-import { ADDRESS } from './address.ts'
 
 const { url } = await startMock({ port: Number(process.env.MOCK_PORT ?? 8898) })
 process.env.VITE_TRADERSPOST_API = url
@@ -14,8 +13,9 @@ if (process.argv.includes('--built')) {
     const page = await createServer()
     await page.listen()
 }
+// Without a symbol, as one in the address wins over the chart that was open last. Written out here: programs that run the app look for it in this file.
 console.log(`
   The app runs on invented accounts and prices. Nothing in it is real.
 
-  Open ${ADDRESS}
+  Open http://127.0.0.1:8899
 `)
